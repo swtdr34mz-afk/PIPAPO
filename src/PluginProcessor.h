@@ -63,6 +63,7 @@ public:
     juce::MidiMessageCollector uiMidi;
     std::atomic<float> uiScale{0.9f};
     std::atomic<bool> mpeOn{false};              /* MPE: each note its own bend, pressure and slide (saved with the project) */
+    int mpeHeld[17] = {}, mpeRpn[17][2] = {};   /* (MPE detection) */
     std::atomic<bool> uiScaleSet{false};         /* (a size chosen: else the window opens as large as the screen allows) */
 
     juce::String patchName() const;

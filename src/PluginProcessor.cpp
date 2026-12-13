@@ -318,6 +318,9 @@ void PeekProcessor::prepareToPlay(double sampleRate, int)
 
 void PeekProcessor::handleMidi(const juce::MidiMessage &m)
 {
+    /* a learned CC comes first (the fixed CCs below skip it); an MPE note's own CCs stay the note's */
+    if (midiLearn.handle(m, *this, mpeOn && m.getChannel() >= 2))
+        return;
     const int ch = m.getChannel();
     /* MPE switches itself on: the controller's MPE message (RPN 6 on channel 1), or notes held on two member
        channels (2..16) at once */
@@ -488,6 +491,7 @@ void PeekProcessor::getStateInformation(juce::MemoryBlock &destData)
         state.setProperty("patchName", juce::String(live.name), nullptr);
         state.setProperty("patchCategory", juce::String(live.category), nullptr);
     }
+    midiLearn.save(state, *this);
     std::unique_ptr<juce::XmlElement> xml(state.createXml());
     copyXmlToBinary(*xml, destData);
 }
@@ -507,6 +511,7 @@ void PeekProcessor::setStateInformation(const void *data, int sizeInBytes)
         std::snprintf(live.name, NAME_LEN, "%s", state.getProperty("patchName", "Patch").toString().substring(0, NAME_LEN - 1).toRawUTF8());
         std::snprintf(live.category, sizeof live.category, "%s", state.getProperty("patchCategory", "None").toString().substring(0, 11).toRawUTF8());
     }
+    midiLearn.load(state, *this);
     apvts.replaceState(state);
     pendingSet.store(true);
 }

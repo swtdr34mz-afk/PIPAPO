@@ -91,6 +91,7 @@ private:
     };
 
     struct Voice {
+        float adu = 0.0f;                        /* OVERDRIVE: its last input (ADAA) */
         bool active = false, gate = false, sus = false;
         int note = -1, key = -1;                 /* key: what plays it (a key, the arp's) */
         int ch = 0;                              /* MPE: its channel; its own bend, pressure, slide (around 0) */

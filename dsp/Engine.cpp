@@ -1041,7 +1041,7 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
         float k2 = fshape == FS_LP ? 1.6f - 0.65f * res : 1.6f - 0.9f * res;
         float drv = clampf(cur[5], 0.0f, 1.0f), pdr = clampf(cur[7], 0.0f, 1.0f);
         float dGain = 1.0f + 8.0f * drv * drv + 2.0f * drv, dBias = 0.25f * drv, dOff = softT(dBias),
-              dComp = 2.0f / (1.0f + 2.5f * drv);
+              dComp = 2.0f / (1.0f + 2.0f * drv - 1.2f * drv * drv);   /* (louder evenly as it drives, no sag at the top) */
         float pGain = 1.0f + 14.0f * pdr, pComp = 1.0f / (1.0f + 1.6f * pdr);
         float y4[4];
         /* (the cutoff moved at audio rate only by Osc 3 or the noise: else once a sample) */
@@ -1074,7 +1074,7 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
             float x = cur[0] * o1 + cur[1] * o2 + cur[2] * o3 + cur[3] * nz * 1.6f + cur[4] * o1 * o2;
             x += 1e-5f * n0;                             /* (the circuit's own hiss: what starts the filter singing) */
             /* OVERDRIVE: before the filter, fattening */
-            x = (softT(x * dGain * 0.5f + dBias) - dOff) * dComp;
+            x = (softTAD(x * dGain * 0.5f + dBias, v.adu) - dOff) * dComp;   /* (ADAA: driven hard, little aliasing) */
             /* the filter */
             float g = audioCut ? tanOf(oct0 + cur[8] * o3 + nflt * nz) : gFixed;   /* tan(pi f / fs) */
             /* a state-variable stage (zero-delay); its damping grows with the band's level, as an OTA's

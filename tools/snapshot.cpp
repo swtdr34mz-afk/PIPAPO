@@ -14,7 +14,7 @@ int main(int argc, char **argv)
         auto parts = juce::StringArray::fromTokens(imp, "|", "");
         juce::Array<juce::File> files;
         files.add(juce::File(parts[0]));
-        auto r = pfio::importFiles(files, juce::File(parts[1]), ".peek", false, peakSysexImport());
+        auto r = pfio::importFiles(files, juce::File(parts[1]), ".peek", false);
         std::printf("%s\n", pfio::summary(r, "patch").toRawUTF8());
         for (auto &f : juce::File(parts[1]).findChildFiles(juce::File::findFiles, false, "*.peek"))
             if (auto x = juce::XmlDocument::parse(f))

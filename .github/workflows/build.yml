@@ -68,6 +68,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: true
       - name: shared code is the same as in swtd-common
         run: |
           curl -fsSL https://raw.githubusercontent.com/swtdr34mz-afk/swtd-common/main/SwtdHelp.h -o /tmp/SwtdHelp.h
@@ -84,6 +86,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: true
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -158,6 +162,8 @@ jobs:
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: true
 
       - name: dependencies (Linux)
         if: runner.os == 'Linux'

@@ -108,7 +108,7 @@ def main(argv):
         return 2
     src, out = argv[1], argv[2]
     m = json.load(open(os.path.join(src, "manifest.json")))
-    ids = m["params"]
+    ids = [i for i in m["params"] if i != "vcm"]   # (VCM stays off on the MPC: not one of its parameters)
     if len(ids) != NP:
         sys.exit("the renderer knows %d parameters, the MPC plugin %d" % (len(ids), NP))
 

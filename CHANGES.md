@@ -7,6 +7,8 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+
+## 1.8.13
 - MPC: skin script skips VCM (not on the MPC); pages re-rendered. <!-- no-announce -->
 
 ## 1.8.12

@@ -872,7 +872,7 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
         const int16_t *O = P + P_OSC1 + k * OSC_N;
         fixed[k] = (float)O[OSC_FIXNOTE];
         base[k] = (float)(12 * (O[OSC_RANGE] - 1) + O[OSC_COARSE]) + (float)O[OSC_FINE] * 0.01f + d[D_O123PITCH] +
-                  d[D_O1PITCH + k] + v.divO[k] * common + v.drift[k] + uni + vc[k].cents * 0.01f;
+                  d[D_O1PITCH + k] + v.divO[k] * common + v.drift[k] + uni + swtd_vcm_cents(&vc[k], v.pitch) * 0.01f;
         e2s[k] = env2Semis((float)O[OSC_ENV2]);
         l2s[k] = lfo2Semis((float)O[OSC_LFO2]);
         bendS[k] = ctl[0] * (float)O[OSC_BEND] + (mpe && v.ch >= 2 ? v.mbend * 48.0f : 0.0f);   /* (MPE: the note's own, 48) */

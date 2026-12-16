@@ -7,6 +7,7 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- Look: the Ko-fi cup has a rim now. <!-- no-announce -->
 
 ## 1.8.13
 - MPC: skin script skips VCM (not on the MPC); pages re-rendered. <!-- no-announce -->

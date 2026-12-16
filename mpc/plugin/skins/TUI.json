@@ -6871,7 +6871,7 @@
                     "version": 3,
                     "knobType": "FilmStrip",
                     "filmStrip": "screen_010_prog_knob.png",
-                    "numFrames": 32,
+                    "numFrames": 4,
                     "invert": false,
                     "dragOrientation": "Vertical",
                     "handleName": "Data"
@@ -6973,7 +6973,7 @@
                     "version": 3,
                     "knobType": "FilmStrip",
                     "filmStrip": "screen_value_000.png",
-                    "numFrames": 32,
+                    "numFrames": 4,
                     "invert": false,
                     "dragOrientation": "Vertical",
                     "handleName": "Data"
@@ -27405,7 +27405,7 @@
       },
       {
         "key": "Parameter 286",
-        "value": ["Oxford Pad", "Brass Section", "Acid Spitter", "Glass FM Bells", "Wave Motion", "VSync Lead", "Fat Mono Bass", "Sub Thump", "Dark Strings", "Ring Garden", "FM Pluck", "Noise Sweep", "Drive Stab", "PWM Keys", "Animate Me", "Arp Machine", "Hollow Organ", "Screamer", "Shimmer Drone", "Formant Voice", "Unison Saws", "Poly Brass", "Laser Zap", "Thump Drum", "Wind Tunnel", "Tape Echo Keys", "Phlanger Pad", "Looping Env", "Bit Chip", "Growl Bass", "Silk Strings", "Init Patch"]
+        "value": ["Init Patch", "Oxford Pad", "Poly Brass", "Fat Mono Bass"]
       },
       {
         "key": "Parameter 287",

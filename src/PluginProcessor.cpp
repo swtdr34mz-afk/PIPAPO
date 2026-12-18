@@ -529,6 +529,15 @@ void PeekProcessor::setStateInformation(const void *data, int sizeInBytes)
     pendingSet.store(true);
 }
 
-juce::AudioProcessorEditor *PeekProcessor::createEditor() { return new PeekEditor(*this); }
+namespace { struct UiKeep {
+    juce::SharedResourcePointer<pkui::UiResources> r0;
+};
+
+} // namespace
+
+juce::AudioProcessorEditor *PeekProcessor::createEditor() {
+    /* the drawn panel (knobs, keys, textures) kept while the plugin is loaded, not only while a window is open:
+       closing and opening the editor draws nothing again (freed with this instance, on the message thread) */
+    if (!uiKeep) uiKeep = std::make_shared<UiKeep>(); return new PeekEditor(*this); }
 
 juce::AudioProcessor *JUCE_CALLTYPE createPluginFilter() { return new PeekProcessor(); }

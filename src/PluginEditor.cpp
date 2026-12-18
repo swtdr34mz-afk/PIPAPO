@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: MPL-2.0
  * Copyright (C) 2026 swtdr34mz (PEEK) */
 #include "PluginEditor.h"
+#include "SwtdGesture.h"
 #include "SwtdMidiLearn.h"
 #include "SwtdPresets.h"
 #include "PanelDialog.h"
@@ -89,7 +90,7 @@ public:
                 startV = ip->get();
             else
                 startV = (int)std::lround(p->getValue() * 1000.0f);
-            p->beginChangeGesture();
+            swtd::gestureBegin(p);
             if (onTouch)
                 onTouch(p);
         }
@@ -134,11 +135,11 @@ public:
         }
         if (!endless)
             if (auto *p = target())
-                p->endChangeGesture();
+                swtd::gestureEnd(p);
     }
     void mouseWheelMove(const juce::MouseEvent &, const juce::MouseWheelDetails &w) override
     {
-        int d = w.deltaY > 0 ? 1 : w.deltaY < 0 ? -1 : 0;
+        int d = swtd::wheelSteps(this, w);
         if (d == 0)
             return;
         if (endless) {
@@ -148,12 +149,11 @@ public:
             return;
         }
         if (auto *p = target()) {
-            p->beginChangeGesture();
             if (auto *ip = dynamic_cast<juce::AudioParameterInt *>(p))
                 p->setValueNotifyingHost(p->convertTo0to1((float)juce::jlimit(ip->getRange().getStart(), ip->getRange().getEnd(), ip->get() + d)));
             else
                 p->setValueNotifyingHost(juce::jlimit(0.0f, 1.0f, p->getValue() + 0.01f * (float)d));
-            p->endChangeGesture();
+            swtd::gestureTouch(this, p);
             if (onTouch)
                 onTouch(p);
         }
@@ -163,9 +163,9 @@ public:
         if (endless)
             return;
         if (auto *p = target()) {
-            p->beginChangeGesture();
+            swtd::gestureBegin(p);
             p->setValueNotifyingHost(p->getDefaultValue());
-            p->endChangeGesture();
+            swtd::gestureEnd(p);
             if (onTouch)
                 onTouch(p);
         }
@@ -213,7 +213,7 @@ public:
         if (popup)
             return;
         if (auto *p = target()) {
-            p->beginChangeGesture();
+            swtd::gestureBegin(p);
             startPos = p->getValue();
             startY = e.position.y;
             float top = 8.0f, bot = (float)getHeight() - 8.0f;
@@ -244,15 +244,14 @@ public:
             return;
         }
         if (auto *p = target())
-            p->endChangeGesture();
+            swtd::gestureEnd(p);
     }
     void mouseWheelMove(const juce::MouseEvent &, const juce::MouseWheelDetails &w) override
     {
-        int d = w.deltaY > 0 ? 1 : w.deltaY < 0 ? -1 : 0;
+        int d = swtd::wheelSteps(this, w);
         if (auto *p = dynamic_cast<juce::AudioParameterInt *>(target()); p && d) {
-            p->beginChangeGesture();
             p->setValueNotifyingHost(p->convertTo0to1((float)juce::jlimit(p->getRange().getStart(), p->getRange().getEnd(), p->get() + d)));
-            p->endChangeGesture();
+            swtd::gestureTouch(this, p);
             if (onTouch)
                 onTouch(p);
         }
@@ -493,7 +492,7 @@ public:
     }
     void mouseWheelMove(const juce::MouseEvent &, const juce::MouseWheelDetails &w) override
     {
-        int d = w.deltaY > 0 ? 1 : w.deltaY < 0 ? -1 : 0;
+        int d = swtd::wheelSteps(this, w);
         if (d)
             panel.valueStep(d);
     }
@@ -733,9 +732,9 @@ std::vector<Panel::Page> Panel::pages(Menu m) const
         e.hi = ip ? ip->getRange().getEnd() : cp ? cp->choices.size() - 1 : 1;
         e.get = [q, ip, cp] { return ip ? ip->get() : cp ? cp->getIndex() : (q->getValue() > 0.5f ? 1 : 0); };
         e.set = [q, ip, cp](int v) {
-            q->beginChangeGesture();
+            swtd::gestureBegin(q);
             q->setValueNotifyingHost(ip || cp ? q->convertTo0to1((float)v) : (v ? 1.0f : 0.0f));
-            q->endChangeGesture();
+            swtd::gestureEnd(q);
         };
         e.text = [q, ip, cp](int v) { return q->getText(ip || cp ? q->convertTo0to1((float)v) : (v ? 1.0f : 0.0f), 20); };
         return e;
@@ -914,12 +913,12 @@ void Panel::valueStep(int d)
 {
     if (showingTouch()) {
         if (shownGlobal) {
-            shownGlobal->beginChangeGesture();
+            swtd::gestureBegin(shownGlobal);
             if (auto *ip = dynamic_cast<juce::AudioParameterInt *>(shownGlobal))
                 shownGlobal->setValueNotifyingHost(shownGlobal->convertTo0to1((float)(ip->get() + d)));
             else
                 shownGlobal->setValueNotifyingHost(juce::jlimit(0.0f, 1.0f, shownGlobal->getValue() + 0.01f * (float)d));
-            shownGlobal->endChangeGesture();
+            swtd::gestureEnd(shownGlobal);
             shownAt = juce::Time::getMillisecondCounterHiRes();
         } else if (shown >= 0) {
             proc.setValue(shown, proc.value(shown) + d);
@@ -1311,24 +1310,24 @@ void Panel::build()
     {
         button(560, 561, BtnStyle::rubber, [this, glob] {
             auto *q = glob("voices");
-            q->beginChangeGesture();
+            swtd::gestureBegin(q);
             q->setValueNotifyingHost(q->getValue() > 0.5f ? 0.0f : 1.0f);
-            q->endChangeGesture();
+            swtd::gestureEnd(q);
             touchGlobal(q);
         }, [] { return false; }, 40, 18)->param = [glob] { return glob("voices"); };
         leds({{582, 556}, {582, 566}}, [this](int i) { return (proc.apvts.getRawParameterValue("voices")->load() > 0.5f) == (i == 1) ? 1.0f : 0.0f; },
              [this, glob](int i) {
                  auto *q = glob("voices");
-                 q->beginChangeGesture();
+                 swtd::gestureBegin(q);
                  q->setValueNotifyingHost(i ? 1.0f : 0.0f);
-                 q->endChangeGesture();
+                 swtd::gestureEnd(q);
                  touchGlobal(q);
              })->param = [glob] { return glob("voices"); };
         button(640, 561, BtnStyle::rubber, [this, glob] {
             auto *q = glob("host_sync");
-            q->beginChangeGesture();
+            swtd::gestureBegin(q);
             q->setValueNotifyingHost(q->getValue() > 0.5f ? 0.0f : 1.0f);
-            q->endChangeGesture();
+            swtd::gestureEnd(q);
             touchGlobal(q);
         }, [this] { return proc.apvts.getRawParameterValue("host_sync")->load() > 0.5f; }, 40, 18)->param = [glob] { return glob("host_sync"); };
         /* PHONE: the phone remote's QR code, lit while the remote is on */

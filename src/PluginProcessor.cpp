@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: MPL-2.0
  * Copyright (C) 2026 swtdr34mz (PEEK) */
 #include "PluginProcessor.h"
+#include "SwtdGesture.h"
 #include "SwtdPresets.h"
 #include "PanelDialog.h"
 #include "SwtdWelcome.h"
@@ -106,9 +107,9 @@ void PeekProcessor::setValue(int p, int v)
 {
     auto *q = params[p];
     v = juce::jlimit(PARAM[p].lo, PARAM[p].hi, v);
-    q->beginChangeGesture();
+    swtd::gestureBegin(q);
     q->setValueNotifyingHost(q->convertTo0to1((float)v));
-    q->endChangeGesture();
+    swtd::gestureEnd(q);
 }
 
 void PeekProcessor::command(Cmd c, int a, int v)

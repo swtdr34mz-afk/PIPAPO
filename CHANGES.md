@@ -7,6 +7,7 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+[minor] The panel is back in its original arrangement and dark look - with cyan LEDs and walnut end cheeks. Same synth, same sounds, your projects and patches load as before.
 
 ## 2.1
 - The MPC version is back in the download: its files were missing from 1.9 to 2.0 <!-- no-announce -->

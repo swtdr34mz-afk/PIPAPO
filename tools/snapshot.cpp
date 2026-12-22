@@ -4,22 +4,35 @@
  *   PeekShot out.png [scale] [patch] [menu] [page] */
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
-#include "PeakImport.h"
 #include <typeinfo>
 
 int main(int argc, char **argv)
 {
     juce::ScopedJuceInitialiser_GUI gui;
-    if (auto *imp = std::getenv("PEEK_IMPORT")) {  /* (file.syx|folder: "Import..." with it, into the folder) */
-        auto parts = juce::StringArray::fromTokens(imp, "|", "");
-        juce::Array<juce::File> files;
-        files.add(juce::File(parts[0]));
-        auto r = pfio::importFiles(files, juce::File(parts[1]), ".peek", false);
-        std::printf("%s\n", pfio::summary(r, "patch").toRawUTF8());
-        for (auto &f : juce::File(parts[1]).findChildFiles(juce::File::findFiles, false, "*.peek"))
-            if (auto x = juce::XmlDocument::parse(f))
-                std::printf("  %s: %s, freq %d\n", f.getFileName().toRawUTF8(), x->getStringAttribute("name").toRawUTF8(), x->getIntAttribute("freq"));
-        return r.added > 0 ? 0 : 1;
+    if (std::getenv("PEEK_MODTEST")) {   /* (the controllers through the plugin: each one onto FREQUENCY, its effect) */
+        const char *nm[] = {"ChanPressure", "PolyPressure", "CC11 Expr", "CC2 Breath", "CC4 Foot", "CC1 Wheel"};
+        const int src[] = {2, 2, 3, 4, 4, 1};
+        for (int t = 0; t < 6; t++) {
+            PeekProcessor pr;
+            auto set = [&](const char *id, float v) { auto *q = pr.apvts.getParameter(id); q->setValueNotifyingHost(q->convertTo0to1(v)); };
+            set("freq", 60); set("fx_bypass", 1); set("mod1_sa", (float)src[t]); set("mod1_sb", 0); set("mod1_dst", 18); set("mod1_depth", 63);
+            pr.prepareToPlay(48000, 512);
+            juce::AudioBuffer<float> b(2, 512);
+            auto run = [&](juce::MidiBuffer m, int blocks) { double s = 0; for (int i = 0; i < blocks; i++) { b.clear(); pr.processBlock(b, m); m.clear();
+                auto *L = b.getReadPointer(0); for (int k = 1; k < 512; k++) s += (L[k] - L[k - 1]) * (L[k] - L[k - 1]); } return s; };
+            juce::MidiBuffer m; m.addEvent(juce::MidiMessage::noteOn(1, 48, (juce::uint8)100), 0);
+            run(m, 20); double a = run({}, 20);
+            juce::MidiBuffer c;
+            if (t == 0) c.addEvent(juce::MidiMessage::channelPressureChange(1, 127), 0);
+            if (t == 1) c.addEvent(juce::MidiMessage::aftertouchChange(1, 48, 127), 0);
+            if (t == 2) c.addEvent(juce::MidiMessage::controllerEvent(1, 11, 127), 0);
+            if (t == 3) c.addEvent(juce::MidiMessage::controllerEvent(1, 2, 127), 0);
+            if (t == 4) c.addEvent(juce::MidiMessage::controllerEvent(1, 4, 127), 0);
+            if (t == 5) c.addEvent(juce::MidiMessage::controllerEvent(1, 1, 127), 0);
+            run(c, 10); double z = run({}, 20);
+            std::printf("%-13s %.5f -> %.5f\n", nm[t], a, z);
+        }
+        return 0;
     }
     juce::String out = argc > 1 ? argv[1] : "shot.png";
     float scale = argc > 2 ? (float)std::atof(argv[2]) : 1.0f;
@@ -50,8 +63,6 @@ int main(int argc, char **argv)
         proc.setStateInformation(st.getData(), (int)st.getSize());
         std::printf("processed: peak %.3f, state %d bytes\n", peak, (int)st.getSize());
     }
-    if (auto *t = std::getenv("PEEK_THEME"))     /* (a look: its index) */
-        pkui::setTheme(juce::String(t).getIntValue());
     std::unique_ptr<juce::AudioProcessorEditor> ed(proc.createEditor());
     ed->setSize(PeekPanel::W, PeekPanel::H);
     if (auto *w = std::getenv("PEEK_W")) {       /* (a window of this width, e.g. a laptop's) */

@@ -79,7 +79,7 @@ public:
      * under it on the left, the arp, then master, patch and the menu with the display on the right. The controls are
      * placed in the original rows' coordinates and moved block by block (moves()); off for the MPC skin, whose pages
      * cut the panel by those coordinates */
-    static inline bool ownLayout = true;
+    static inline bool ownLayout = false;   /* (since 2.2 the original arrangement again; users asked for it) */
     struct Move { juce::Rectangle<float> src; juce::Point<float> d; };
     static std::vector<Move> moves();
     std::function<void(int)> onSection;

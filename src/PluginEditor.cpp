@@ -295,7 +295,7 @@ public:
         }
         g.drawImage(cache[k], big, juce::RectanglePlacement::stretchToFit);
         if (text.isNotEmpty()) {
-            g.setColour(style == BtnStyle::pale ? juce::Colour(0xff2a2d31) : col::btnText);
+            g.setColour(style == BtnStyle::pale ? juce::Colour(0xff2a2d31) : col::legend);
             g.setFont(font(Face::title, 13.0f));
             g.drawText(text, r, juce::Justification::centred, false);
         }
@@ -430,13 +430,10 @@ public:
     {
         using namespace juce;
         auto r = getLocalBounds().toFloat();
-        /* a dark brown glass in a thin brass-coloured frame */
-        g.setColour(Colour(0xff8a6a40));
-        g.fillRoundedRectangle(r, 4.0f);
-        g.setGradientFill(ColourGradient(col::oledBg.brighter(0.25f), r.getX(), r.getY(), col::oledBg, r.getX(), r.getBottom(), false));
-        g.fillRoundedRectangle(r.reduced(2.0f), 3.0f);
-        g.setColour(Colours::white.withAlpha(0.06f));
-        g.fillRoundedRectangle(r.reduced(3.0f).withHeight(r.getHeight() * 0.35f), 2.5f);
+        g.setColour(Colour(0xff000000));
+        g.fillRoundedRectangle(r, 2.0f);
+        g.setColour(Colours::white.withAlpha(0.07f));
+        g.drawRoundedRectangle(r.reduced(0.5f), 2.0f, 1.0f);
         /* the Peak's OLED: a dot matrix, 5 x 7 glyphs (descenders two dots below), four lines of 11 dots */
         auto in = r.reduced(8.0f, 6.0f);
         const float d = in.getHeight() / 44.0f, lh = 11.0f * d;
@@ -1358,15 +1355,15 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
     const float cheek = 38.0f;
     auto face = all.reduced(cheek, 0.0f);
     drawPanelFace(g, face, sc);
-    drawMetalCheek(g, all.withWidth(cheek), 3);
-    drawMetalCheek(g, all.withLeft((float)W - cheek), 4);
+    drawWood(g, all.withWidth(cheek), 3);
+    drawWood(g, all.withLeft((float)W - cheek), 4);
     for (float x : {cheek, (float)W - cheek}) {
         bool left = x < 100.0f;
         g.setGradientFill(ColourGradient(Colours::black.withAlpha(0.6f), x, 0.0f, Colours::transparentBlack, x + (left ? 12.0f : -12.0f), 0.0f, false));
         g.fillRect(left ? Rectangle<float>(x, 0.0f, 12.0f, (float)H) : Rectangle<float>(x - 12.0f, 0.0f, 12.0f, (float)H));
     }
-    /* the top strip: PIPAPO left, the maker's tag right */
-    drawTag(g, R(868, 99, 950, 110));
+    /* the top strip: the maker's tag left, PIPAPO right */
+    drawTag(g, R(50, 98, 135, 111));
     {
         auto f = font(Face::logo, 60.0f);
         GlyphArrangement ga;
@@ -1374,7 +1371,7 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
         Path p;
         ga.createPath(p);
         auto b = p.getBounds();
-        auto dst = R(50, 98.0f, 140, 110.5f);
+        auto dst = R(880, 98.5f, 955, 110.5f);
         p.applyTransform(AffineTransform::translation(-b.getX(), -b.getY()).scaled(dst.getWidth() / b.getWidth(), dst.getHeight() / b.getHeight())
                              .translated(dst.getX(), dst.getY()));
         g.setColour(col::legend);
@@ -1406,7 +1403,7 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
     /* VCA GAIN's own box inside the mixer */
     {
         auto r = R(516, 306, 570, 377);
-        g.setColour(Colour(0xff5a4632).withAlpha(0.45f));
+        g.setColour(Colours::black.withAlpha(0.6f));
         g.drawRect(r.withTrimmedTop(4.0f), 1.4f);
         Path p;
         float x = r.getRight() - 16.0f, y = r.getY() + 9.0f;
@@ -1607,7 +1604,7 @@ void Panel::paint(juce::Graphics &g)
     bool sixteen = proc.apvts.getRawParameterValue("voices")->load() > 0.5f;
     g.setFont(font(Face::title, 18.0f));
     g.setColour(col::legend);
-    g.drawText(sixteen ? "16 VOICES  -  WITH ALL THE TRIMMINGS" : "8 VOICES  -  WITH ALL THE TRIMMINGS", R(700, 547, 955, 571),
+    g.drawText(sixteen ? "SIXTEEN-VOICE POLYSYNTH" : "EIGHT-VOICE POLYSYNTH", R(700, 547, 955, 571),
                juce::Justification::centredRight, false);
 }
 

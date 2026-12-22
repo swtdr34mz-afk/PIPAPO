@@ -27,6 +27,7 @@ using namespace pk;
 
 namespace {
 constexpr int TW = 1280, TH = 628;
+constexpr int NP = P_VCM;                /* the patch parameters the MPC plugin has (PeekMpc.cpp: all but VCM) */
 
 /* the MPC plugin's parameters (mpc/plugin/src/PeekMpc.cpp): 0 VOLUME, 1.. the patch's, then PEEK's own */
 int mpcIndex(const String &id)
@@ -35,24 +36,24 @@ int mpcIndex(const String &id)
                               "audition", "prog", "pdec", "pinc", "rvtype"};
     if (id == "volume")
         return 0;
-    for (int i = 0; i < NPARAM; i++)
+    for (int i = 0; i < NP; i++)
         if (id == PARAM[i].id)
             return 1 + i;
     for (int i = 0; i < (int)(sizeof G / sizeof G[0]); i++)
         if (id == G[i])
-            return 1 + NPARAM + i;
+            return 1 + NP + i;
     std::fprintf(stderr, "unknown parameter %s\n", id.toRawUTF8());
     std::exit(1);
 }
 String H(const String &id) { return "Parameter " + String(mpcIndex(id)); }
 int paramIndex(const String &id)
 {
-    for (int i = 0; i < NPARAM; i++)
+    for (int i = 0; i < NP; i++)
         if (id == PARAM[i].id)
             return i;
     return -1;
 }
-constexpr int NTARGET = NPARAM + 3;      /* the display's row picked: a patch parameter, VOICES, QUALITY, the patch */
+constexpr int NTARGET = NP + 3;      /* the display's row picked: a patch parameter, VOICES, QUALITY, the patch */
 struct Range {
     int lo, hi;
     StringArray names;
@@ -91,7 +92,7 @@ Range rangeOf(const String &id)
 int targetOf(const String &id)
 {
     int p = paramIndex(id);
-    return p >= 0 ? p : id == "voices" ? NPARAM : id == "quality" ? NPARAM + 1 : NPARAM + 2;
+    return p >= 0 ? p : id == "voices" ? NP : id == "quality" ? NP + 1 : NP + 2;
 }
 
 /* a condition for a control to be shown: handle h at a step in a .. b of its steps */
@@ -756,7 +757,7 @@ int main(int argc, char **argv)
                 for (auto &cd : c.show) {
                     int v = cd.h.startsWith("Local") ? String(std::getenv("PEEK_SEL") ? std::getenv("PEEK_SEL") : "0").getIntValue() : -1;
                     if (v < 0) {
-                        for (int i = 0; i < NPARAM; i++)
+                        for (int i = 0; i < NP; i++)
                             if (cd.h == H(PARAM[i].id))
                                 v = defaultOf(PARAM[i].id) - PARAM[i].lo;
                     }
@@ -927,7 +928,7 @@ int main(int argc, char **argv)
     m->setProperty("pages", pageList);
     m->setProperty("screens", (int)scr.size());
     Array<var> ids;
-    for (int i = 0; i < NPARAM; i++)
+    for (int i = 0; i < NP; i++)
         ids.add(String(PARAM[i].id));
     m->setProperty("params", ids);
     dir.getChildFile("manifest.json").replaceWithText(JSON::toString(var(m)));

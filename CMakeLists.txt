@@ -68,7 +68,31 @@ juce_add_binary_data(PeekData SOURCES
     fonts/FiraSans-Bold.ttf
     fonts/FiraSans-ExtraBold.ttf
     fonts/AnonymousPro-Bold.ttf
-    res/swtdr34mz-tag.png)
+    res/swtdr34mz-tag.png
+    # the knobs, keys, LEDs, slider caps and cheeks, rendered in 3D (tools/parts/render_parts.py)
+    res/parts/knob0.png
+    res/parts/knob1.png
+    res/parts/knob2.png
+    res/parts/knob3.png
+    res/parts/knob4.png
+    res/parts/knob5.png
+    res/parts/freq0.png
+    res/parts/freq1.png
+    res/parts/freq2.png
+    res/parts/freq3.png
+    res/parts/freq4.png
+    res/parts/freq5.png
+    res/parts/key_dark.png
+    res/parts/key_pale.png
+    res/parts/key_lit.png
+    res/parts/small_dark.png
+    res/parts/pad_pale.png
+    res/parts/pad_lit.png
+    res/parts/led0.png
+    res/parts/led1.png
+    res/parts/fader.png
+    res/parts/cheek0.jpg
+    res/parts/cheek1.jpg)
 
 target_sources(Peek PRIVATE
     swtd-remote/SwtdRemote.cpp src/PluginProcessor.cpp
@@ -107,3 +131,6 @@ if(PEEK_SNAPSHOT)
         JucePlugin_Build_Standalone=0 JUCE_ALSA=0 JUCE_JACK=0 JUCE_USE_XRANDR=0 JUCE_USE_XINERAMA=0)
     target_link_libraries(PeekShot PRIVATE PeekData juce::juce_audio_utils juce::juce_recommended_config_flags)
 endif()
+
+# the plugin standard, measured (common/tools): -DSWTD_STANDARD=ON
+include(${CMAKE_CURRENT_SOURCE_DIR}/common/tools/standard.cmake)

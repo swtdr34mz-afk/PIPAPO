@@ -9,6 +9,7 @@
 #include <memory>
 #include <juce_audio_utils/juce_audio_utils.h>
 #include <atomic>
+#include "../common/AnalogOut.h"
 #include "Engine.h"
 #include "SwtdMidiLearn.h"
 #include "Presets.h"
@@ -111,6 +112,7 @@ private:
     int sentVoices = -1;
     int program = 0;
     float lastGain = -1.0f;
+    swtdout::AnalogOut guard;           /* the way out: never past -3 dBFS, no shrill highs, no broken numbers */
     int transpose = 0;
     bool auditioning = false;
 

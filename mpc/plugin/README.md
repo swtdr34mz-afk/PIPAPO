@@ -4,7 +4,7 @@ The PIPAPO synth (until 1.4: PEEK) as a plugin for Akai MPC standalone hardware:
 MPC Plugin SDK. A polysynth in the spirit of the Novation Peak: three oscillators per voice (sine, triangle, saw,
 pulse with shape, VSync, saw density, 60 wavetables), linear FM, ring mod, noise, the state-variable filter (LP, BP,
 HP; 12 or 24 dB) between overdrive and post drive, three looping envelopes, four LFOs, ANIMATE, a 16-slot
-modulation matrix, the arp, distortion, chorus, delay and reverb, 8 or 16 voices, and the 32 factory patches.
+modulation matrix, the arp, distortion, chorus, delay and reverb, 8 or 16 voices, and 36 patches (Init, three SIGNATURE sounds and the 32 earlier ones).
 
 Unofficial: not made, endorsed or supported by Novation or Focusrite.
 
@@ -56,7 +56,7 @@ Im **Program-Modus** (ohne Plugin-Seite) machen die Q-Links: 13-16 Frequenz, Res
 **QUALITY**: ECO (2x) ist voreingestellt und reicht auf der MPC; HIGH (4x) klingt in den Höhen noch etwas sauberer,
 braucht aber fast doppelt so viel Rechenzeit. Voreingestellt sind 8 Stimmen; 16 gehen, kosten aber das Doppelte.
 
-Die Programme: die 32 Werks-Patches der VST3 (Programm-Wechsel auf der MPC). Das Tempo kommt von der MPC.
+Die Programme: Init, drei SIGNATURE-Sounds und die 32 früheren Patches (Programm-Wechsel auf der MPC). Das Tempo kommt von der MPC.
 
 ## Licence
 

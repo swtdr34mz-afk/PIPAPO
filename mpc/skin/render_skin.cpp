@@ -27,6 +27,7 @@ using namespace pk;
 
 namespace {
 constexpr int TW = 1280, TH = 628;
+constexpr int NP = P_VCM;                /* the patch parameters the MPC plugin has (PeekMpc.cpp: all but VCM) */
 
 /* the MPC plugin's parameters (mpc/plugin/src/PeekMpc.cpp): 0 VOLUME, 1.. the patch's, then PEEK's own */
 int mpcIndex(const String &id)
@@ -35,24 +36,24 @@ int mpcIndex(const String &id)
                               "audition", "prog", "pdec", "pinc", "rvtype"};
     if (id == "volume")
         return 0;
-    for (int i = 0; i < NPARAM; i++)
+    for (int i = 0; i < NP; i++)
         if (id == PARAM[i].id)
             return 1 + i;
     for (int i = 0; i < (int)(sizeof G / sizeof G[0]); i++)
         if (id == G[i])
-            return 1 + NPARAM + i;
+            return 1 + NP + i;
     std::fprintf(stderr, "unknown parameter %s\n", id.toRawUTF8());
     std::exit(1);
 }
 String H(const String &id) { return "Parameter " + String(mpcIndex(id)); }
 int paramIndex(const String &id)
 {
-    for (int i = 0; i < NPARAM; i++)
+    for (int i = 0; i < NP; i++)
         if (id == PARAM[i].id)
             return i;
     return -1;
 }
-constexpr int NTARGET = NPARAM + 3;      /* the display's row picked: a patch parameter, VOICES, QUALITY, the patch */
+constexpr int NTARGET = NP + 3;      /* the display's row picked: a patch parameter, VOICES, QUALITY, the patch */
 struct Range {
     int lo, hi;
     StringArray names;
@@ -91,7 +92,7 @@ Range rangeOf(const String &id)
 int targetOf(const String &id)
 {
     int p = paramIndex(id);
-    return p >= 0 ? p : id == "voices" ? NPARAM : id == "quality" ? NPARAM + 1 : NPARAM + 2;
+    return p >= 0 ? p : id == "voices" ? NP : id == "quality" ? NP + 1 : NP + 2;
 }
 
 /* a condition for a control to be shown: handle h at a step in a .. b of its steps */
@@ -178,7 +179,7 @@ struct Builder {
     }
     Ctl &F(float pxc, float pyc, const String &id, std::vector<Cond> show = {})
     {
-        Ctl c{Ctl::fader, id, Rectangle<float>(sz(60.0f), (PY(289) - PY(217)) * pg.s).withCentre(at(pxc, pyc))};
+        Ctl c{Ctl::fader, id, Rectangle<float>(sz(60.0f), sz(130.0f)).withCentre(at(pxc, pyc))};
         c.show = std::move(show);
         return add(c);
     }
@@ -224,26 +225,26 @@ Page oscPage()
     for (int k = 0; k < 3; k++) {
         String o = "o" + String(k + 1);
         float oy = 80.0f * (float)k;
-        b.L(o + "_range", {{{64, 330 + oy}, 0}, {{64, 342 + oy}, 1}, {{90, 330 + oy}, 2}, {{90, 342 + oy}, 3}});
-        b.B(78, 366 + oy, o + "_range", Ctl::cycle);
+        b.L(o + "_range", {{{59.5f, 330 + oy}, 0}, {{59.5f, 341 + oy}, 1}, {{83, 330 + oy}, 2}, {{83, 341 + oy}, 3}});
+        b.B(74, 366 + oy, o + "_range", Ctl::cycle);
         b.K(125, 343 + oy, o + "_coarse");
         b.K(181, 343 + oy, o + "_fine");
-        b.L(o + "_wave", {{{216, 326 + oy}, W_SINE}, {{241, 326 + oy}, W_SQUARE}, {{216, 338 + oy}, W_TRI},
-                          {{241, 338 + oy}, W_MORE}, {{216, 350 + oy}, W_SAW}});
-        auto &w = b.B(230, 366 + oy, o + "_wave", Ctl::cycle);
+        b.L(o + "_wave", {{{214, 327 + oy}, W_SINE}, {{234, 327 + oy}, W_SQUARE}, {{214, 338 + oy}, W_TRI},
+                          {{234, 338 + oy}, W_MORE}, {{214, 349 + oy}, W_SAW}});
+        auto &w = b.B(224, 366 + oy, o + "_wave", Ctl::cycle);
         w.next = {W_TRI, W_SAW, W_SQUARE, W_MORE, W_SINE};   /* (as the VST: sine, triangle, saw, square, more) */
-        b.K(277, 343 + oy, o + "_env2");
-        b.K(333, 343 + oy, o + "_lfo2");
+        b.K(281, 343 + oy, o + "_env2");
+        b.K(335, 343 + oy, o + "_lfo2");
         b.K(389, 343 + oy, o + "_shape", {when(o + "_shsrc", SS_MANUAL)});
         b.K(389, 343 + oy, o + "_shenv", {when(o + "_shsrc", SS_ENV1)});
         b.K(389, 343 + oy, o + "_shlfo", {when(o + "_shsrc", SS_LFO1)});
-        b.L(o + "_shsrc", {{{421, 326 + oy}, 0}, {{421, 338 + oy}, 1}, {{421, 350 + oy}, 2}});
-        b.B(428, 366 + oy, o + "_shsrc", Ctl::cycle);
+        b.L(o + "_shsrc", {{{419.5f, 327 + oy}, 0}, {{419.5f, 338 + oy}, 1}, {{419.5f, 349 + oy}, 2}});
+        b.B(429, 366 + oy, o + "_shsrc", Ctl::cycle);
     }
     b.K(489, 343, "lvl1");
     b.K(544, 343, "vca_gain");
-    b.K(489, 425, "lvl2");
-    b.K(544, 425, "lvl_ring");
+    b.K(489, 421, "lvl2");
+    b.K(544, 421, "lvl_ring");
     b.K(489, 506, "lvl3");
     b.K(544, 506, "lvl_noise");
     b.Q({{"o1_coarse", "o1_fine", "o1_env2", "o1_lfo2"}, {"o2_coarse", "o2_fine", "o2_env2", "o2_lfo2"},
@@ -273,7 +274,7 @@ Page filterPage()
         c.show = std::move(show);
         b.add(c);
         if (leg.isNotEmpty())
-            legs->push_back({Rectangle<float>(x - 100.0f, y + dd * 0.5f + 1.0f * S, 200.0f, 16.0f * S), leg, false});
+            legs->push_back({Rectangle<float>(x - 100.0f, y + (big ? 46.0f : 39.0f) * S, 200.0f, 16.0f * S), leg, false});
     };
     auto button = [&](float x, float y, const String &id, Ctl::Mode m, const String &leg, bool pale = false) {
         Ctl c{Ctl::button, id, Rectangle<float>(pale ? PW : BW, BH).withCentre({x, y})};
@@ -306,7 +307,7 @@ Page filterPage()
     knob(c3, 262, "drive", "Overdrive");
     leds(c1 - 52, 372, "fenv_src", {"Amp Env", "Mod Env 1"});
     button(c1, 470, "fenv_src", Ctl::cycle, "Source");
-    knob(c2, 432, "freq", "Frequency", {}, 86.0f * S, true);
+    knob(c2, 432, "freq", "Frequency", {}, 83.0f * S, true);
     leds(c3 - 92, 372, "fshape", {"LP", "BP", "HP"});
     leds(c3 + 22, 372, "slope", {"12 dB", "24 dB"});
     button(c3 - 66, 500, "fshape", Ctl::cycle, "Shape");
@@ -320,8 +321,8 @@ Page filterPage()
     sec(xs + 12, 404, x1, 576, "REVERB");
     knob((x0 + xs) * 0.5f, 104, "dist", "Level");
     knob(924, 104, "ch_rate", "Rate");
-    leds(1006, 66, "ch_type", {"1", "2", "3"});
-    button(1092, 96, "ch_type", Ctl::cycle, "Type");
+    leds(1000, 66, "ch_type", {"1", "2", "3"});
+    button(1083, 96, "ch_type", Ctl::cycle, "Type");
     knob(1186, 104, "ch_level", "Level");
     knob(760, 300, "dl_fb", "Feedback");
     knob(924, 300, "dl_time", "Time", {when("dl_sync", 0)});
@@ -330,8 +331,8 @@ Page filterPage()
     knob(1186, 300, "dl_level", "Level");
     button((x0 + xs) * 0.5f, 490, "fx_bypass", Ctl::toggle, "Bypass", true);
     knob(924, 498, "rv_time", "Time");
-    leds(1006, 460, "rvtype", {"1", "2", "3"});
-    button(1092, 490, "rvtype", Ctl::cycle, "Type");
+    leds(1000, 460, "rvtype", {"1", "2", "3"});
+    button(1083, 490, "rvtype", Ctl::cycle, "Type");
     knob(1186, 498, "rv_level", "Level");
     b.pg.extra.insert(b.pg.extra.begin(), [legs, secs, S](Graphics &g) {
         for (auto &[r, t] : *secs) {             /* (drawn at the VST's size, scaled as the other pages) */
@@ -364,22 +365,22 @@ Page envPage()
     for (int k = 0; k < 2; k++) {
         String l = "lfo" + String(k + 1);
         float ox = k ? 222.0f : 0.0f;
-        b.L(l + "_type", {{{527 + ox, 130}, 0}, {{527 + ox, 142}, 1}, {{527 + ox, 154}, 2}, {{527 + ox, 166}, 3}});
-        b.B(538 + ox, 181, l + "_type", Ctl::cycle);
-        b.K(592 + ox, 158, l + "_fade");
-        b.L(l + "_range", {{{636 + ox, 135}, 0}, {{636 + ox, 147}, 1}, {{636 + ox, 159}, 2}});
-        b.B(650 + ox, 181, l + "_range", Ctl::cycle);
-        b.K(706 + ox, 158, l + "_rate", {when(l + "_range", LR_LOW, LR_HIGH)});
-        b.K(706 + ox, 158, l + "_sync", {when(l + "_range", LR_SYNC)});
+        b.L(l + "_type", {{{527 + ox, 138.5f}, 0}, {{527 + ox, 147.8f}, 1}, {{527 + ox, 157.1f}, 2}, {{527 + ox, 166.4f}, 3}});
+        b.B(538 + ox, 183, l + "_type", Ctl::cycle);
+        b.K(592 + ox, 160, l + "_fade");
+        b.L(l + "_range", {{{636 + ox, 147.8f}, 0}, {{636 + ox, 157.1f}, 1}, {{636 + ox, 166.4f}, 2}});
+        b.B(650 + ox, 183, l + "_range", Ctl::cycle);
+        b.K(706 + ox, 160, l + "_rate", {when(l + "_range", LR_LOW, LR_HIGH)});
+        b.K(706 + ox, 160, l + "_sync", {when(l + "_range", LR_SYNC)});
     }
-    b.K(540, 236, "glide");
+    b.K(540, 240, "glide");
     b.B(540, 282, "glide_on", Ctl::toggle, BtnStyle::pale, 56, 26);
     const char *E[4] = {"_att", "_dec", "_sus", "_rel"};
     for (int i = 0; i < 4; i++)
-        b.F(592.4f + 40.7f * (float)i, 253.0f, String("aenv") + E[i]);
+        b.F(592.4f + 40.7f * (float)i, 254.0f, String("aenv") + E[i]);
     for (int i = 0; i < 4; i++) {
-        b.F(808.0f + 42.0f * (float)i, 253.0f, String("m1env") + E[i], {when("menv_sel", 0)});
-        b.F(808.0f + 42.0f * (float)i, 253.0f, String("m2env") + E[i], {when("menv_sel", 1)});
+        b.F(808.0f + 42.0f * (float)i, 254.0f, String("m1env") + E[i], {when("menv_sel", 0)});
+        b.F(808.0f + 42.0f * (float)i, 254.0f, String("m2env") + E[i], {when("menv_sel", 1)});
     }
     b.L("menv_sel", {{{757, 238}, 0}, {{757, 250}, 1}});
     b.B(766, 276, "menv_sel", Ctl::cycle);
@@ -417,7 +418,9 @@ std::vector<Screen> screens(PeekPanel &panel)
                 if (pg.mod && i == 0) {
                     r.ids = {String(PARAM[pg.modBase + MOD_SA].id), String(PARAM[pg.modBase + MOD_SB].id)};
                     r.label = "";
-                } else if (e.param >= 0)
+                } else if (e.param == P_VCM)
+                    r.label = "";        /* (not on the MPC) */
+                else if (e.param >= 0)
                     r.ids.add(PARAM[e.param].id);
                 else if (e.label == "Voices")
                     r.ids.add("voices");
@@ -492,8 +495,8 @@ Page screenPage(PeekPanel &panel, std::vector<Screen> &scr)
     auto onScreen = [&](int k) { return Cond{LS, k, k, NS}; };
     /* MASTER, ANIMATE */
     b.K(80, 150, "volume");
-    b.B(79, 230, "anim1", Ctl::momentary, BtnStyle::pale, 44, 40).text = "1";
-    b.B(79, 256, "anim2", Ctl::momentary, BtnStyle::pale, 44, 40).text = "2";
+    b.B(79, 230.5f, "anim1", Ctl::momentary, BtnStyle::pale, 48.5f, 44.5f).text = "1";
+    b.B(79, 255.5f, "anim2", Ctl::momentary, BtnStyle::pale, 48.5f, 44.5f).text = "2";
     b.B(79, 282, "hold", Ctl::toggle, BtnStyle::rubber, 40, 16);
     /* PATCH: INITIALISE, AUDITION; the patch knob, - and + (COMPARE and SAVE: the MPC keeps its programs itself) */
     b.B(131.5f, 141, "init", Ctl::momentary);
@@ -505,7 +508,7 @@ Page screenPage(PeekPanel &panel, std::vector<Screen> &scr)
        Peak's menu buttons); lit while one of its pages is shown */
     std::vector<Point<float>> mb = {{207, 160}};
     for (int i = 0; i < 8; i++)
-        mb.push_back({262.0f + 38.0f * (float)(i % 4), i < 4 ? 133.0f : 158.0f});
+        mb.push_back({255.3f + 38.0f * (float)(i % 4), i < 4 ? 133.0f : 158.0f});
     const int MS[9] = {PeekPanel::M_PATCH, PeekPanel::M_OSC, PeekPanel::M_ENV, PeekPanel::M_LFO, PeekPanel::M_ARP,
                        PeekPanel::M_MOD, PeekPanel::M_VOICE, PeekPanel::M_FX, PeekPanel::M_SETTINGS};
     for (int i = 0; i < 9; i++) {
@@ -578,7 +581,7 @@ Page screenPage(PeekPanel &panel, std::vector<Screen> &scr)
                 bool two = r.ids.size() == 2;
                 auto vr = two ? (j == 0 ? Rectangle<float>(lr.getX() + 8.0f * d, lr.getY(), lr.getWidth() * 0.5f - 10.0f * d, lh)
                                         : Rectangle<float>(lr.getCentreX() + 10.0f * d, lr.getY(), lr.getRight() - lr.getCentreX() - 10.0f * d, lh))
-                              : Rectangle<float>(lr.getX() + 66.0f * d, lr.getY(), lr.getWidth() - 66.0f * d, lh);
+                              : Rectangle<float>(lr.getX() + 6.0f * d * (float)(jmin(10, r.label.length()) + 1), lr.getY(), lr.getWidth() - 6.0f * d * (float)(jmin(10, r.label.length()) + 1), lh);
                 Ctl v{Ctl::value, r.ids[j], vr.toNearestInt().toFloat()};
                 v.dot = d;
                 v.just = two ? Justification::centredLeft : Justification::centredRight;
@@ -588,10 +591,14 @@ Page screenPage(PeekPanel &panel, std::vector<Screen> &scr)
         }
     }
     /* drawn on the background: COMPARE and SAVE, the active voices' LEDs */
-    b.pg.extra.push_back([](Graphics &g) {
+    b.pg.extra.push_back([o](Graphics &g) {
+        g.setColour(Colour(0xff050608));     /* (the display's black frame, its lower edge catching the lamp) */
+        g.fillRoundedRectangle(o.expanded(6.0f), 6.0f);
+        g.setColour(Colours::white.withAlpha(0.14f));
+        g.drawLine(o.getX(), o.getBottom() + 5.5f, o.getRight(), o.getBottom() + 5.5f, 1.0f);
         Builder bb("", 0, 48, 114, 460, 303);
         for (auto p : std::vector<Point<float>>{{166.5f, 141}, {166.5f, 171}})
-            drawButton(g, bb.box(p.x, p.y, 52, 26).reduced(bb.sz(1), bb.sz(2)), BtnStyle::rubber, false, false, false);
+            drawButton(g, bb.box(p.x, p.y, 51, 23), BtnStyle::rubber, false, false, false);
         for (int i = 0; i < 8; i++)
             drawLed(g, bb.at(407.3f + 13.2f * (float)(i % 4), i < 4 ? 148.0f : 159.0f), bb.sz(17.0f), 0.0f);
     });
@@ -648,16 +655,15 @@ void paintCtl(Graphics &g, const Ctl &c, int v, int row = -1, bool lit = false)
     float pos = rg.hi > rg.lo ? (float)(v - rg.lo) / (float)(rg.hi - rg.lo) : 0.0f;
     if (c.kind == Ctl::knob) {
         int p = paramIndex(c.id);
-        drawKnob(g, c.r, p >= 0 && PARAM[p].lo < 0, c.endless, c.big);
-        drawKnobPointer(g, c.r, c.endless ? pos * 0.999f : pos, c.endless);
+        drawKnob(g, c.r, p >= 0 && PARAM[p].lo < 0, c.endless, c.big, c.endless ? pos * 0.999f : pos, (int)c.r.getX() * 31 + (int)c.r.getY());
     } else if (c.kind == Ctl::fader) {
         drawSliderBack(g, c.r);
         drawSliderCap(g, c.r, pos);
     } else if (c.kind == Ctl::button) {
-        drawButton(g, c.r.reduced(c.r.getWidth() * 0.02f, c.r.getHeight() * 0.077f), c.style, lit, false, false);
+        drawButton(g, c.r.reduced(c.r.getWidth() * 0.01f, c.r.getHeight() * 0.058f), c.style, lit, false, false);
         if (c.text.isNotEmpty()) {
-            g.setColour(c.style == BtnStyle::pale ? Colour(0xff2a2d31) : col::btnText);
-            g.setFont(font(Face::title, c.r.getHeight() * 0.4f));
+            g.setColour(c.style == BtnStyle::pale ? Colour(lit ? 0xff0b4a5c : 0xff4a4e54) : col::legend);
+            g.setFont(font(Face::label, c.r.getHeight() * 0.34f));
             g.drawText(c.text, c.r, Justification::centred, false);
         }
     } else if (c.kind == Ctl::leds) {
@@ -681,6 +687,19 @@ bool writePng(const Image &img, const File &f)
     return out.openedOk() && png.writeImageToStream(img, out);
 }
 var rectVar(Rectangle<int> r) { return Array<var>{r.getX(), r.getY(), r.getWidth(), r.getHeight()}; }
+/* the part of the page a control's picture takes: a knob with its dots, a slider with its cap past the slot's ends, a
+   key with its light. What of a shadow falls further is painted on the page itself */
+Rectangle<int> cutRect(const Ctl &c)
+{
+    auto r = c.r;
+    if (c.kind == Ctl::knob)
+        r = r.expanded(r.getWidth() * (c.big ? 0.11f : c.endless ? 0.05f : 0.135f));
+    else if (c.kind == Ctl::fader)
+        r = r.expanded(0.0f, r.getWidth() * 0.2f);
+    else if (c.kind == Ctl::button)
+        r = r.expanded(r.getHeight() * 0.06f);
+    return r.getSmallestIntegerContainer();
+}
 Image cut(const Image &bg, Rectangle<int> r, std::function<void(Graphics &)> paint)
 {
     Image img(Image::RGB, r.getWidth(), r.getHeight(), true);
@@ -703,7 +722,7 @@ int defaultOf(const String &id)
     int p = paramIndex(id);
     Patch init;
     patchInit(init);
-    return p >= 0 ? init.v[p] : id == "quality" ? 1 : id == "volume" ? 90 : 0;
+    return p >= 0 ? init.v[p] : id == "rvtype" ? 1 : id == "volume" ? 90 : 0;   /* (as the MPC plugin starts: ECO, REVERB TYPE 2) */
 }
 } // namespace
 
@@ -720,7 +739,7 @@ int main(int argc, char **argv)
     bool preview = argc > 2 && String(argv[2]) == "--preview";
 
     PeekProcessor proc;
-    PeekPanel::ownLayout = false;         /* (the pages cut the panel by the original rows' coordinates) */
+    pkui::spill = 0.22f;                  /* (a lit key's light stays within its picture) */
     std::unique_ptr<AudioProcessorEditor> ed(proc.createEditor());
     ed->setSize(PeekPanel::W, PeekPanel::H);
     auto *panel = dynamic_cast<PeekPanel *>(ed->getChildComponent(0));
@@ -744,7 +763,7 @@ int main(int argc, char **argv)
                 for (auto &cd : c.show) {
                     int v = cd.h.startsWith("Local") ? String(std::getenv("PEEK_SEL") ? std::getenv("PEEK_SEL") : "0").getIntValue() : -1;
                     if (v < 0) {
-                        for (int i = 0; i < NPARAM; i++)
+                        for (int i = 0; i < NP; i++)
                             if (cd.h == H(PARAM[i].id))
                                 v = defaultOf(PARAM[i].id) - PARAM[i].lo;
                     }
@@ -768,7 +787,15 @@ int main(int argc, char **argv)
             writePng(bg, dir.getChildFile(String(++n) + "-" + pg.name + ".png"));
             continue;
         }
-        writePng(bg, dir.getChildFile(tag + "_panel.png"));
+        {   /* (the page with every knob, slider and key on it: their pictures cover it but for the shadows' ends) */
+            Image page = bg.createCopy();
+            Graphics g(page);
+            for (auto &c : pg.ctls)
+                if (c.kind == Ctl::knob || c.kind == Ctl::fader || (c.kind == Ctl::button && !c.litAlways))
+                    if (c.show.empty() || c.show[0].a == 0)
+                        paintCtl(g, c, rangeOf(c.id.isEmpty() ? String("hold") : c.id).lo);
+            writePng(page, dir.getChildFile(tag + "_panel.png"));
+        }
         Array<var> list;
         int k = 0;
         for (auto &c : pg.ctls) {
@@ -786,7 +813,7 @@ int main(int argc, char **argv)
                 names.add(t);
             o->setProperty("names", c.local.isNotEmpty() ? Array<var>() : names);
             if (c.kind == Ctl::knob || c.kind == Ctl::fader) {
-                auto r = c.r.expanded(3.0f).getSmallestIntegerContainer();
+                auto r = cutRect(c);
                 int frames = c.endless ? 64 : jmax(2, jmin(steps, 128, 16000 / (r.getHeight() + 1)));   /* (the data knob: one picture for all; a strip under 16384 px) */
                 static bool dataDone = false;
                 if (c.endless && dataDone) {
@@ -821,7 +848,7 @@ int main(int argc, char **argv)
                 o->setProperty("strip", f);
                 o->setProperty("vertical", c.kind == Ctl::fader);
             } else if (c.kind == Ctl::button) {
-                auto r = c.r.getSmallestIntegerContainer();
+                auto r = cutRect(c);
                 o->setProperty("kind", "button");
                 o->setProperty("rect", rectVar(r));
                 o->setProperty("momentary", c.mode == Ctl::momentary);
@@ -907,7 +934,7 @@ int main(int argc, char **argv)
     m->setProperty("pages", pageList);
     m->setProperty("screens", (int)scr.size());
     Array<var> ids;
-    for (int i = 0; i < NPARAM; i++)
+    for (int i = 0; i < NP; i++)
         ids.add(String(PARAM[i].id));
     m->setProperty("params", ids);
     dir.getChildFile("manifest.json").replaceWithText(JSON::toString(var(m)));

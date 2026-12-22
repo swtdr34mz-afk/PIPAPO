@@ -28,7 +28,30 @@ juce_add_binary_data(PeekSkinData SOURCES
     ${R}/fonts/FiraSans-Bold.ttf
     ${R}/fonts/FiraSans-ExtraBold.ttf
     ${R}/fonts/AnonymousPro-Bold.ttf
-    ${R}/res/swtdr34mz-tag.png)
+    ${R}/res/swtdr34mz-tag.png
+    ${R}/res/parts/knob0.png
+    ${R}/res/parts/knob1.png
+    ${R}/res/parts/knob2.png
+    ${R}/res/parts/knob3.png
+    ${R}/res/parts/knob4.png
+    ${R}/res/parts/knob5.png
+    ${R}/res/parts/freq0.png
+    ${R}/res/parts/freq1.png
+    ${R}/res/parts/freq2.png
+    ${R}/res/parts/freq3.png
+    ${R}/res/parts/freq4.png
+    ${R}/res/parts/freq5.png
+    ${R}/res/parts/key_dark.png
+    ${R}/res/parts/key_pale.png
+    ${R}/res/parts/key_lit.png
+    ${R}/res/parts/small_dark.png
+    ${R}/res/parts/pad_pale.png
+    ${R}/res/parts/pad_lit.png
+    ${R}/res/parts/led0.png
+    ${R}/res/parts/led1.png
+    ${R}/res/parts/fader.png
+    ${R}/res/parts/cheek0.jpg
+    ${R}/res/parts/cheek1.jpg)
 target_sources(peek_skin_render PRIVATE render_skin.cpp ${R}/swtd-remote/SwtdRemote.cpp ${R}/src/PluginProcessor.cpp ${R}/src/PluginEditor.cpp ${R}/src/ui/Look.cpp
     ${R}/dsp/Engine.cpp ${R}/dsp/Params.cpp ${R}/dsp/Presets.cpp ${R}/dsp/Wavetables.cpp ${R}/dsp/Blep.cpp)
 target_include_directories(peek_skin_render PRIVATE ${R}/dsp ${R}/src ${R}/swtd-remote)

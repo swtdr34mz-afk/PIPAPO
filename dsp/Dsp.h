@@ -48,6 +48,13 @@ inline float softT(float x)
     return x * (27.0f + x2) / (27.0f + 9.0f * x2);
 }
 
+/* an OTA's transconductance under a signal u: tanh(u)/u, driven a third (its full swing far above the usual level) */
+inline float otaGain(float u)
+{
+    float x2 = 0.09f * u * u;
+    return x2 > 9.0f ? 1.0f / std::sqrt(x2) : (27.0f + x2) / (27.0f + 9.0f * x2);
+}
+
 /* softT's antiderivative, and softT run with it (ADAA): a hard-driven stage then makes far less aliasing. up: the
    stage's last input (kept per voice) */
 inline float softTInt(float x)
@@ -110,6 +117,12 @@ struct HalfBand {
         float y = 0.5f * (hbAp4(a, d0, HB_A0) + hbAp4(dp, d1, HB_A1));
         dp = b;
         return y;
+    }
+    /* a 2x stage up (one in, two out) through the same half-band */
+    inline void up(float x, float &a, float &b)
+    {
+        a = hbAp4(x, d0, HB_A0);
+        b = hbAp4(x, d1, HB_A1);
     }
     void flush()
     {

@@ -363,7 +363,7 @@ int main()
         }
         std::printf("Peak SysEx: done\n");
     }
-    /* a real Peak patch (Tom's "BrassPatch 3", the Peak's own dump: F0 00 20 29 01 10 00 7E ...): read, and it plays */
+    /* a real Peak patch ("BrassPatch 3", the Peak's own dump: F0 00 20 29 01 10 00 7E ...): read, and it plays */
     {
         static const uint8_t brass[] = {
             0xF0, 0x00, 0x20, 0x29, 0x01, 0x10, 0x00, 0x7E, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x42, 0x72, 0x61, 0x73,
@@ -602,6 +602,79 @@ int main()
 #undef ESET
 #undef NON
 #undef FACTI
+    /* the drives get louder as they are turned up, never quieter (POST DRIVE and DISTORTION once sagged past a
+       quarter turn), and a hard-driven high note stays clean of mirror tones */
+    {
+        auto take = [&](int p, int v, int note, int wave) {
+            Engine e;
+            e.prepare(48000.0);
+            Patch q;
+            patchInit(q);
+            q.v[P_OSC1 + OSC_WAVE] = (int16_t)wave;
+            q.v[P_FREQ] = 255;
+            q.v[P_FX_BYPASS] = 1;
+            q.v[p] = (int16_t)v;
+            e.setPatch(q);
+            e.noteOn(note, 1.0f);
+            std::vector<float> L(8192 + 32768), R(L.size());
+            for (size_t i = 0; i < L.size(); i += 256) e.render(&L[i], &R[i], 256);
+            return std::vector<float>(L.begin() + 8192, L.end());
+        };
+        for (int p : {(int)P_DRIVE, (int)P_POSTDRV, (int)P_DIST}) {
+            double was = -200.0;
+            for (int k = 0; k <= 8; k++) {
+                auto x = take(p, PARAM[p].hi * k / 8, 45, W_SINE);
+                double s = 0;
+                for (float v : x) s += (double)v * v;
+                double db = 10.0 * std::log10(s / (double)x.size() + 1e-12);
+                CHECK(db > was - 0.3, "%s: quieter as it is turned up (step %d: %.1f after %.1f dB)", PARAM[p].id, k, db, was);
+                was = db;
+            }
+            /* a sine at 3 kHz driven full: what lies between its harmonics (at 1.3 and 4.1 kHz ...) is folded back */
+            auto x = take(p, PARAM[p].hi, 102, W_SINE);
+            const double f0 = 440.0 * std::pow(2.0, (102 - 69) / 12.0);
+            auto mag = [&](double f) {
+                double re = 0, im = 0, w = 6.283185307179586 * f / 48000.0;
+                const size_t N = x.size();
+                for (size_t i = 0; i < N; i++) {
+                    double h = 0.42 - 0.5 * std::cos(6.283185307179586 * (double)i / (double)N) + 0.08 * std::cos(12.566370614359172 * (double)i / (double)N);
+                    re += h * x[i] * std::cos(w * (double)i);
+                    im += h * x[i] * std::sin(w * (double)i);
+                }
+                return std::sqrt(re * re + im * im);
+            };
+            double worst = 0;
+            for (int k = 9; k <= 40; k++) {               /* the harmonics past 24 kHz, folded at 48 kHz */
+                double f = std::fmod(f0 * k, 48000.0);
+                if (f > 24000.0) f = 48000.0 - f;
+                double near = std::fabs(f / f0 - std::round(f / f0)) * f0;
+                if (f < 14000.0 && f > 100.0 && near > 60.0) worst = std::max(worst, mag(f));
+            }
+            double db = 20.0 * std::log10(worst / mag(f0) + 1e-12);
+            std::printf("  %s full on a 3 kHz sine: worst mirror tone %.0f dB\n", PARAM[p].id, db);
+            CHECK(db < -55.0, "%s: a mirror tone at %.0f dB", PARAM[p].id, db);
+        }
+    }
+    /* CC 74 moves the cutoff round where FREQUENCY stands, both ways, and back */
+    {
+        auto bright = [](float v) {
+            Engine e;
+            e.prepare(48000.0);
+            Patch q;
+            patchInit(q);
+            q.v[P_FREQ] = 128;
+            e.setPatch(q);
+            e.brightness(v);
+            e.noteOn(36, 1.0f);
+            std::vector<float> L(24064), R(24064);
+            for (size_t i = 0; i < L.size(); i += 256) e.render(&L[i], &R[i], 256);
+            double s = 0;
+            for (size_t i = 8001; i < L.size(); i++) s += std::fabs(L[i] - L[i - 1]);
+            return s;
+        };
+        const double lo = bright(-0.5f), mid = bright(0.0f), hi = bright(0.5f);
+        CHECK(lo < mid * 0.9 && hi > mid * 1.1, "CC 74: the cutoff should follow (%.1f, %.1f, %.1f)", lo, mid, hi);
+    }
     /* MPE: a note's own bend and slide (on its channel) move that note only; another channel leaves it alone; with
        MPE off a bend on any channel moves every note, as before */
     {

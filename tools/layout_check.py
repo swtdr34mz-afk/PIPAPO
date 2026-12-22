@@ -20,7 +20,7 @@ for line in lines:
     x0, y0, x1, y1 = map(int, f[1:5])
     kind = f[5] if len(f) > 5 else ""
     if "Leds" in kind:                             # (a row of LEDs: its bounds pad the pills, 21 x 9)
-        x0, x1, y0, y1 = x0 + 17, x1 - 17, y0 + 14, y1 - 14
+        x0, x1, y0, y1 = x0 + 8, x1 - 8, y0 + 7, y1 - 7
     cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
     home = [s for s in secs if s[0] <= cx <= s[2] and s[1] <= cy <= s[3]]
     if not home:

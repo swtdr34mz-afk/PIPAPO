@@ -199,8 +199,8 @@ void PeekProcessor::setCompare(bool on)
 void PeekProcessor::initialise()
 {
     compare = false;
-    program = NFACTORY - 1;
-    applyPatch(FACTORY[NFACTORY - 1]);
+    program = 0;                         /* (the Init Patch: the factory's first) */
+    applyPatch(FACTORY[0]);
     updateHostDisplay(ChangeDetails().withProgramChanged(true));
 }
 
@@ -312,6 +312,7 @@ void PeekProcessor::prepareToPlay(double sampleRate, int)
 {
     uiMidi.reset(sampleRate);
     engine.prepare(sampleRate);
+    guard.prepare((float)sampleRate);
     pendingSet.store(true);
     sentVoices = -1;
     lastGain = -1.0f;
@@ -337,6 +338,8 @@ void PeekProcessor::handleMidi(const juce::MidiMessage &m)
             mpeHeld[ch]++;
         } else if (ch >= 2 && m.isNoteOff() && mpeHeld[ch] > 0) mpeHeld[ch]--;
     }
+    if (m.isAllNotesOff() || m.isAllSoundOff())
+        std::fill(std::begin(mpeHeld), std::end(mpeHeld), 0);   /* (a lost note-off must not switch MPE on later) */
     engine.setMpe(mpeOn.load());
     if (m.isNoteOn()) {
         engine.noteChannel(ch);
@@ -363,6 +366,7 @@ void PeekProcessor::handleMidi(const juce::MidiMessage &m)
         case 3: engine.cv(juce::jlimit(-1.0f, 1.0f, ((float)raw - 64.0f) / 63.0f)); break;
         case 4: engine.breath(v); break;
         case 11: engine.expression(v); break;
+        case 74: engine.brightness(((float)raw - 64.0f) / 63.0f); break;   /* (round where FREQUENCY stands: the knob stays free) */
         case 80: engine.animate(0, raw >= 64); break;
         case 81: engine.animate(1, raw >= 64); break;
         case 120: engine.panic(); break;
@@ -370,6 +374,7 @@ void PeekProcessor::handleMidi(const juce::MidiMessage &m)
         case 121:
             engine.bend(0.0f);
             engine.modWheel(0.0f);
+            engine.brightness(0.0f);
             engine.pressure(0.0f);
             engine.sustain(false);
             break;
@@ -377,7 +382,6 @@ void PeekProcessor::handleMidi(const juce::MidiMessage &m)
         }
     } else if (m.isAllNotesOff() || m.isAllSoundOff())
         engine.allOff();
-        std::fill(std::begin(mpeHeld), std::end(mpeHeld), 0);   /* (a lost note-off must not switch MPE on later) */
 }
 
 void PeekProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBuffer &midi)
@@ -476,6 +480,13 @@ void PeekProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBuf
     if (buffer.getNumChannels() > 1)
         buffer.applyGainRamp(1, 0, n, lastGain, gain);
     lastGain = gain;
+    /* (after VOLUME: nothing gets past it) */
+    guard.process(L, R, n, false);
+    if (guard.tookNaN()) {               /* (an engine gone wrong starts afresh, silently) */
+        engine.prepare(getSampleRate());
+        pendingSet.store(true);
+        sentVoices = -1;
+    }
     for (int c = 2; c < buffer.getNumChannels(); c++)
         buffer.clear(c, 0, n);
 }

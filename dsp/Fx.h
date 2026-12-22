@@ -127,6 +127,8 @@ public:
             f = 0.0f;
         rvTail = 0.0f;
         distWas = 0.0f;
+        for (auto &o : dos)
+            o = DistOs();
     }
 
     void set(const FxSet &s) { want = s; }
@@ -138,25 +140,34 @@ public:
         /* the distortion first (not bypassed by BYPASS: it is analogue on the Peak) */
         float dist = clampf(s.dist, 0.0f, 1.0f);
         if (dist > 0.0005f || distWas > 0.0005f) {
-            float dg = 1.0f + 22.0f * dist * dist, bias = 0.22f * dist;
-            float comp = 1.25f * std::pow(dg, -0.62f);       /* (louder as it drives, but not by much) */
-            float tone = onePole(15000.0f - 8500.0f * dist, sr);
-            float db = softT(bias);
-            for (int i = 0; i < n; i++) {
-                for (int c = 0; c < 2; c++) {
-                    float *x = c ? R : L;
-                    float u = x[i] * dg;
-                    float y = (softT(u + bias) - db) * comp;
+            /* (run at four times the rate, with ADAA: hard-driven highs stay clean of mirror tones; the make-up keeps a
+               note 5 dB louder at the top, rising evenly) */
+            const float dg = 1.0f + 22.0f * dist * dist, bias = 0.22f * dist, db = softT(bias);
+            const float comp = 0.16f * (1.0f + 0.9f * dist) / softT(0.16f * dg);
+            const float tone = onePole(15000.0f - 8500.0f * dist, sr), mixd = clampf(dist * 40.0f, 0.0f, 1.0f);
+            for (int c = 0; c < 2; c++) {
+                float *x = c ? R : L;
+                DistOs &o = dos[c];
+                for (int i = 0; i < n; i++) {
+                    float a[2], q[4];
+                    o.u1.up(x[i], a[0], a[1]);
+                    o.u2.up(a[0], q[0], q[1]);
+                    o.u2.up(a[1], q[2], q[3]);
+                    for (float &v : q) {
+                        const float y = (softTAD(v * dg + bias, o.last) - db) * comp;
+                        v += mixd * (y - v);             /* (from off to on without a step) */
+                    }
+                    const float d0 = o.d2.down(q[0], q[1]), d1 = o.d2.down(q[2], q[3]);
+                    const float y = o.d1.down(d0, d1);
                     float &z = st[c][0];
                     z += tone * (y - z);
                     /* (its DC, the asymmetry's, let go) */
                     float &dx = st[c][1], &dy = st[c][2];
-                    float o = z - dx + 0.9995f * dy;
+                    dy = z - dx + 0.9995f * dy;
                     dx = z;
-                    dy = o;
-                    float mixd = clampf(dist * 40.0f, 0.0f, 1.0f);    /* (from off to on without a step) */
-                    x[i] = x[i] + mixd * (o - x[i]);
+                    x[i] = dy;
                 }
+                o.flush();
             }
         }
         distWas = dist;
@@ -216,6 +227,11 @@ private:
     float sr = 44100.0f;
     FxSet want;
     float distWas = 0.0f;
+    struct DistOs {                                      /* the DISTORTION's 4x: up, up, down, down */
+        HalfBand u1, u2, d2, d1;
+        float last = 0.0f;
+        void flush() { u1.flush(); u2.flush(); d2.flush(); d1.flush(); }
+    } dos[2];
     bool bypassWas = false;
     float st[2][4] = {};
 

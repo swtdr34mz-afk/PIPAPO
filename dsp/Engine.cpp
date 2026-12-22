@@ -1037,12 +1037,15 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
         float oct0 = cutBase * (10.2f / 255.0f) + keyOct + fenv1 * m1 + fenva * ae +
                      flfo * lf[0] + fdiv;
         float res = clampf(cur[6], 0.0f, 1.0f);
+        oct0 += 0.027f * res * res * res * res;   /* (singing, the OTAs' lean would take it a third of a semitone flat) */
         float k1 = 1.6f - 1.85f * std::pow(res, 0.9f);   /* (from about 85 % it sings on its own) */
         float k2 = fshape == FS_LP ? 1.6f - 0.65f * res : 1.6f - 0.9f * res;
         float drv = clampf(cur[5], 0.0f, 1.0f), pdr = clampf(cur[7], 0.0f, 1.0f);
         float dGain = 1.0f + 8.0f * drv * drv + 2.0f * drv, dBias = 0.25f * drv, dOff = softT(dBias),
               dComp = 2.0f / (1.0f + 2.0f * drv - 1.2f * drv * drv);   /* (louder evenly as it drives, no sag at the top) */
-        float pGain = 1.0f + 14.0f * pdr, pComp = 1.0f / (1.0f + 1.6f * pdr);
+        /* (POST DRIVE's make-up: a loud note 4 dB louder at the top, evenly on the way, a soft one comes up further) */
+        float pGain = 0.6f * (1.0f + 15.0f * pdr * std::sqrt(pdr)), pBias = 0.16f * pdr, pOff = softT(pBias),
+              pComp = 0.8f * (1.0f + 0.6f * pdr) / softT(0.8f * pGain);
         float y4[4];
         /* (the cutoff moved at audio rate only by Osc 3 or the noise: else once a sample) */
         const bool audioCut = cur[8] > 0.0f || stp[8] != 0.0f || nflt != 0.0f;
@@ -1077,20 +1080,20 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
             x = (softTAD(x * dGain * 0.5f + dBias, v.adu) - dOff) * dComp;   /* (ADAA: driven hard, little aliasing) */
             /* the filter */
             float g = audioCut ? tanOf(oct0 + cur[8] * o3 + nflt * nz) : gFixed;   /* tan(pi f / fs) */
-            /* a state-variable stage (zero-delay); its damping grows with the band's level, as an OTA's
-             * transconductance falls when driven: the resonance rounds off, and past about 85 % it sings by itself
-             * at a steady level whatever its pitch */
+            /* a state-variable stage (zero-delay) of two OTAs: each passes less the harder it is driven (its gain
+             * taken from the sample before, at the oversampled rate), so a hot or resonant signal growls and leans down
+             * a little; the damping grows with the band's level: past about 85 % it sings by itself at a steady level */
             auto svf = [&](float in, float kk, float *st, float &lp, float &bp, float &hp) {
-                kk += 0.3f * st[2] * st[2];
-                float a1 = 1.0f / (1.0f + g * (g + kk)), a2 = g * a1, a3 = g * a2;
-                float v3 = in - st[1], v1 = a1 * st[0] + a2 * v3, v2 = st[1] + a2 * st[0] + a3 * v3;
-                st[0] = 2.0f * v1 - st[0];
-                st[1] = 2.0f * v2 - st[1];
-                st[0] = 3.0f * softT(st[0] * (1.0f / 3.0f));   /* (and a hard limit far up: never runs away) */
-                st[2] = v1;
-                lp = v2;
-                bp = v1;
-                hp = in - kk * v1 - v2;
+                kk += 0.12f * st[2] * st[2];
+                const float g1 = g * otaGain(st[3]), g2 = g * otaGain(st[2]);
+                hp = (in - (kk + g2) * st[0] - st[1]) / (1.0f + g1 * (kk + g2));
+                bp = st[0] + g1 * hp;
+                lp = st[1] + g2 * bp;
+                st[0] = 2.0f * bp - st[0];
+                st[1] = 2.0f * lp - st[1];
+                st[0] = 4.0f * softT(st[0] * 0.25f);   /* (and a hard limit far up: never runs away) */
+                st[2] = bp;
+                st[3] = hp;
             };
             float lp, bp, hp, y;
             svf(x, k1, v.s1, lp, bp, hp);
@@ -1112,11 +1115,11 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
             if (pdr > 0.0005f) {
                 v.emph += kEm * (y - v.emph);
                 float e = y + 1.6f * (y - v.emph);       /* (the highs lifted into the clipper) */
-                float z = softT(e * pGain * 0.6f) * 1.4f;
+                float z = softTAD(e * pGain + pBias, v.pdu) - pOff;   /* (ADAA here too; a little lopsided) */
                 v.deemph += kEm * (z - v.deemph);
                 z = z - 0.45f * (z - v.deemph);          /* (and partly let down again: it stays brighter) */
-                float m = minf(pdr * 6.0f, 1.0f);
-                y = y + m * (z * pComp * 1.5f - y);
+                float m = minf(pdr * 8.0f, 1.0f);
+                y = y + m * (z * pComp - y);
             }
             y4[q] = y;
         }
@@ -1160,7 +1163,7 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
     /* finished: its amp envelope at its end */
     if (v.e[0].st == ES_IDLE && !v.pend && !v.gate)
         v.active = false;
-    for (int k = 0; k < 3; k++) {
+    for (int k = 0; k < 4; k++) {
         v.s1[k] = flushDn(v.s1[k]);
         v.s2[k] = flushDn(v.s2[k]);
     }

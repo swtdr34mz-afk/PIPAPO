@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: MPL-2.0
  * Copyright (C) 2026 swtdr34mz (PEEK) */
-/* The look of a Peak: a matt black steel panel, white legends, each section under a thin sky-blue bar, black rubber
+/* The look of a Peak: a matt, almost black steel panel, white legends, each section under a thin sky-blue bar, black rubber
  * knobs with a brushed aluminium cap and a black line, white dots around them, black rubber buttons (the menu's and the
  * ON buttons pale and lit from behind), orange pill LEDs, long black slider caps, a white OLED, walnut end cheeks. The
  * fonts are embedded (Fira Sans, Anonymous Pro: SIL OFL, fonts/). */
@@ -16,7 +16,7 @@ inline float printScale = 1.0f;
 
 namespace col
 {
-const juce::Colour panel{0xff17181a}, legend{0xffeceff1}, dim{0xff8e959b}, blue{0xff3aa6e6}, led{0xff20d8ff},
+const juce::Colour panel{0xff17181a}, legend{0xffeceff1}, dim{0xff8e959b}, blue{0xff52bdea}, led{0xff20d8ff},
     oledBg{0xff020304}, oled{0xffd4e7fb}, oledDim{0xff6a7580};
 }
 
@@ -39,9 +39,10 @@ public:
     void drawPopupMenuBackground(juce::Graphics &, int w, int h) override;
 };
 
-/* a knob in r (square), its body without the line (kept as a picture) and its line; big: the FREQUENCY knob */
-void drawKnob(juce::Graphics &, juce::Rectangle<float> r, bool bipolar, bool endless, bool big);
-void drawKnobPointer(juce::Graphics &, juce::Rectangle<float> r, float pos, bool endless);
+/* how far the lit parts throw their light over the panel (1; the MPC skin's cut-out pictures: less) */
+inline float spill = 1.0f;
+/* a knob in r (64 square, FREQUENCY 83; its dots and shadow reach further) at pos 0..1; seed: its own wear */
+void drawKnob(juce::Graphics &, juce::Rectangle<float> r, bool bipolar, bool endless, bool big, float pos, int seed = 0);
 /* a button: dark rubber, or pale (backlit: lit glows white, or red for PATCH-like ones) */
 enum class BtnStyle { rubber, pale };
 void drawButton(juce::Graphics &, juce::Rectangle<float> r, BtnStyle s, bool on, bool down, bool over);

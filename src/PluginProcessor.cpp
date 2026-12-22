@@ -312,6 +312,7 @@ void PeekProcessor::prepareToPlay(double sampleRate, int)
 {
     uiMidi.reset(sampleRate);
     engine.prepare(sampleRate);
+    guard.prepare((float)sampleRate);
     pendingSet.store(true);
     sentVoices = -1;
     lastGain = -1.0f;
@@ -472,6 +473,12 @@ void PeekProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBuf
     float gain = vol * vol * 2.0f;
     if (lastGain < 0.0f)
         lastGain = gain;
+    guard.process(L, R, n, false);
+    if (guard.tookNaN()) {               /* (an engine gone wrong starts afresh, silently) */
+        engine.prepare(getSampleRate());
+        pendingSet.store(true);
+        sentVoices = -1;
+    }
     buffer.applyGainRamp(0, 0, n, lastGain, gain);
     if (buffer.getNumChannels() > 1)
         buffer.applyGainRamp(1, 0, n, lastGain, gain);

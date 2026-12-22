@@ -88,6 +88,15 @@ int main(int argc, char **argv)
                     std::printf("S %.1f %.1f %.1f %.1f %s\n", sc.r.getX(), sc.r.getY(), sc.r.getRight(), sc.r.getBottom(), sc.title.toRawUTF8());
             for (auto *k : panel->getChildren()) {
                 auto b = k->getBounds();
+                {   /* (only what takes the mouse: the room round it is for its shadow and light) */
+                    juce::Rectangle<int> hit;
+                    for (int y = 0; y < k->getHeight(); y++)
+                        for (int x = 0; x < k->getWidth(); x++)
+                            if (k->hitTest(x, y))
+                                hit = hit.getUnion({x, y, 1, 1});
+                    if (!hit.isEmpty())
+                        b = hit + k->getPosition();
+                }
                 std::printf("C %d %d %d %d %s\n", b.getX(), b.getY(), b.getRight(), b.getBottom(), typeid(*k).name());
             }
         }

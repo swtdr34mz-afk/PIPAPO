@@ -91,7 +91,7 @@ private:
     };
 
     struct Voice {
-        float adu = 0.0f;                        /* OVERDRIVE: its last input (ADAA) */
+        float adu = 0.0f, pdu = 0.0f;            /* OVERDRIVE, POST DRIVE: their last input (ADAA) */
         bool active = false, gate = false, sus = false;
         int note = -1, key = -1;                 /* key: what plays it (a key, the arp's) */
         int ch = 0;                              /* MPE: its channel; its own bend, pressure, slide (around 0) */
@@ -107,7 +107,7 @@ private:
         int driftN = 0;
         Env e[3];
         Lfo l[2];
-        float s1[3] = {}, s2[3] = {};            /* the filter's two stages' states (and their last band) */
+        float s1[4] = {}, s2[4] = {};            /* the filter's two stages' states (and their last band and high) */
         float emph = 0.0f, deemph = 0.0f;
         HalfBand h1, h2;
         float sm[12] = {};

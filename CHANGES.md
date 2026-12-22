@@ -7,7 +7,13 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
-[minor] The panel is back in its original arrangement and dark look - with cyan LEDs and walnut end cheeks. Same synth, same sounds, your projects and patches load as before.
+[minor] The panel is back in its original arrangement and dark look - with cyan LEDs and walnut end cheeks. Your projects and patches load as before.
+- New knobs, keys, LEDs and sliders: real 3D models under one studio lamp instead of drawings, on a finer matt coat. The knobs' ribs turn with them, no two wear the same
+- The filter bites: high resonance no longer ducks when the oscillators are loud, and it growls when you push it. Self-oscillation stays in tune
+- Filter Post Drive and Distortion now get louder and dirtier all the way up. Before, they went quieter again past a quarter turn
+- Much less aliasing on Filter Post Drive and Distortion: high notes stay clean of mirror tones even at full drive
+- A safety limiter at the output: big chords and wild FM no longer clip your track
+- The MPC version gets the same sound and look
 
 ## 2.1
 - The MPC version is back in the download: its files were missing from 1.9 to 2.0 <!-- no-announce -->

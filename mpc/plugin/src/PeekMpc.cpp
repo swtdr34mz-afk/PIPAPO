@@ -32,6 +32,7 @@
 #include "mpc_plugin.h"
 #include "Engine.h"
 #include "Presets.h"
+#include "AnalogOut.h"
 #include "peek_names.h"
 
 #include <cmath>
@@ -124,6 +125,7 @@ public:
         }
         engine.prepare(44100.0);         // (the MPC's rate: made here, on the UI thread, never in process)
         rate = 44100.0;
+        guard.prepare(44100.0f);
     }
 
     void prepare(double sampleRate, int) override
@@ -131,6 +133,7 @@ public:
         if (sampleRate != rate) {        // (only if the rate really changes: the MPC's is fixed at 44.1 kHz)
             engine.prepare(sampleRate);
             rate = sampleRate;
+            guard.prepare((float)sampleRate);
         }
         forceSend();
     }
@@ -174,6 +177,17 @@ public:
                 R[s] *= gg;
         }
         lastGain = g;
+        /* the way out: never past -3 dBFS, no shrill highs (one buffer for both sides: worked on aside) */
+        for (int s = 0; s < n; s += 64) {
+            float l[64], r[64];
+            const int k = n - s < 64 ? n - s : 64;
+            std::memcpy(l, L + s, sizeof(float) * (size_t)k);
+            std::memcpy(r, R + s, sizeof(float) * (size_t)k);
+            guard.process(l, r, k, false);
+            std::memcpy(L + s, l, sizeof(float) * (size_t)k);
+            if (R != L)
+                std::memcpy(R + s, r, sizeof(float) * (size_t)k);
+        }
     }
 
     bool formatValue(int index, float plain, std::string &out) override
@@ -386,6 +400,7 @@ private:
     int16_t sent[NP] = {};
     bool all = true, holdSent = false, anim1Sent = false, anim2Sent = false;
     float lastGain = -1.0f;
+    swtdout::AnalogOut guard;
     bool resync = true, inSeen = false, pdSeen = false, piSeen = false, auditioning = false;
     int progSeen = 0, rvSeen = 1, vdSeen = 0, viSeen = 0;
 };

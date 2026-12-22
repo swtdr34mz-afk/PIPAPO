@@ -246,6 +246,22 @@ void drawButton(juce::Graphics &g, juce::Rectangle<float> r, BtnStyle s, bool on
         g.setGradientFill(ColourGradient(Colours::transparentBlack, 0.0f, cap.getCentreY(), Colours::black.withAlpha(pale ? 0.07f : 0.12f), 0.0f, cap.getBottom(), false));
         g.fillRect(cap);
     }
+    {   /* hair scratches and a grain or two, each key its own */
+        const bool light = s == BtnStyle::pale || lit;
+        for (int i = 0; i < 5; i++) {
+            const Point<float> q(cap.getX() + cap.getWidth() * (0.08f + 0.84f * rnd.nextFloat()), cap.getY() + cap.getHeight() * (0.12f + 0.76f * rnd.nextFloat()));
+            const float l = (1.5f + 7.0f * rnd.nextFloat() * rnd.nextFloat()) * sx, a = (rnd.nextFloat() - 0.5f) * 1.6f + 1.57f;
+            Graphics::ScopedSaveState ss(g);
+            g.reduceClipRegion(cap.toNearestInt());
+            g.setColour((light ? Colour(0xff3a3834) : Colour(0xffd8d5cc)).withAlpha(0.05f + 0.13f * rnd.nextFloat()));
+            g.drawLine(Line<float>(q, q.getPointOnCircumference(l, a)), 0.45f * sx);
+        }
+        for (int i = 0; i < 2; i++) {
+            const float sz = (0.4f + 0.5f * rnd.nextFloat()) * sx;
+            g.setColour((light ? Colour(0xff4a463e) : Colour(0xffc9c5bb)).withAlpha(0.12f + 0.2f * rnd.nextFloat()));
+            g.fillEllipse(cap.getX() + cap.getWidth() * (0.06f + 0.86f * rnd.nextFloat()), cap.getY() + cap.getHeight() * (0.1f + 0.75f * rnd.nextFloat()), sz, sz);
+        }
+    }
     if (down || over) {
         g.setColour(down ? Colours::black.withAlpha(0.20f) : Colours::white.withAlpha(0.05f));
         g.fillRoundedRectangle(cap, 1.5f * sx);
@@ -389,7 +405,7 @@ static juce::Image makeCoat(float sc)
                         h[(size_t)(((y % T + T) % T) * T + ((x % T + T) % T))] += amp * std::exp(-e);
                 }
         }
-    Image im(Image::ARGB, T, T, true);
+    Image im(Image::ARGB, T, T, true, SoftwareImageType());
     Image::BitmapData bd(im, Image::BitmapData::writeOnly);
     const float LX = -0.55f, LY = -0.68f, LZ = 0.48f, ln = std::sqrt(LX * LX + LY * LY + LZ * LZ);
     const float lx = LX / ln, ly = LY / ln, lz = LZ / ln, k = 0.9f;

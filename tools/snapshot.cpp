@@ -9,6 +9,28 @@
 int main(int argc, char **argv)
 {
     juce::ScopedJuceInitialiser_GUI gui;
+    if (std::getenv("PEEK_CHECK")) {     /* (INITIALISE is the Init Patch; MPE comes on by two member channels; nothing past the limiter) */
+        PeekProcessor pr;
+        pr.setCurrentProgram(3);
+        pr.initialise();
+        bool ok = pr.patchName() == "Init Patch" && pr.value(pk::P_FREQ) == pk::PARAM[pk::P_FREQ].def;
+        std::printf("Initialise: %s\n", pr.patchName().toRawUTF8());
+        pr.apvts.getParameter("volume")->setValueNotifyingHost(1.0f);
+        pr.apvts.getParameter("lvl2")->setValueNotifyingHost(1.0f);
+        pr.apvts.getParameter("lvl3")->setValueNotifyingHost(1.0f);
+        pr.prepareToPlay(48000, 512);
+        juce::AudioBuffer<float> b(2, 512);
+        float peak = 0.0f;
+        for (int i = 0; i < 100; i++) {
+            juce::MidiBuffer m;
+            if (i < 8) m.addEvent(juce::MidiMessage::noteOn(i + 2, 36 + 5 * i, (juce::uint8)127), 0);
+            b.clear();
+            pr.processBlock(b, m);
+            peak = juce::jmax(peak, b.getMagnitude(0, 512));
+        }
+        std::printf("MPE by itself: %s; eight loud notes at full volume: peak %.3f\n", pr.mpeOn.load() ? "on" : "OFF", peak);
+        return ok && pr.mpeOn.load() && peak <= 0.72f ? 0 : 1;
+    }
     if (std::getenv("PEEK_MODTEST")) {   /* (the controllers through the plugin: each one onto FREQUENCY, its effect) */
         const char *nm[] = {"ChanPressure", "PolyPressure", "CC11 Expr", "CC2 Breath", "CC4 Foot", "CC1 Wheel"};
         const int src[] = {2, 2, 3, 4, 4, 1};

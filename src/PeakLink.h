@@ -100,18 +100,20 @@ private:
             stopTimer();
     }
 
-    static juce::PropertiesFile &settings()
+    /* (its own, not a static: a static with a timer would be freed while the host unloads the plugin) */
+    juce::PropertiesFile &settings()
     {
-        static std::unique_ptr<juce::PropertiesFile> p = [] {
+        if (props == nullptr) {
             juce::PropertiesFile::Options o;
             o.applicationName = "PIPAPO PEAK LINK";
             o.filenameSuffix = ".settings";
             o.folderName = "PIPAPO";
             o.osxLibrarySubFolder = "Application Support";
-            return std::make_unique<juce::PropertiesFile>(o);
-        }();
-        return *p;
+            props = std::make_unique<juce::PropertiesFile>(o);
+        }
+        return *props;
     }
+    std::unique_ptr<juce::PropertiesFile> props;
 
     std::function<int(int)> get;
     PeakMidiMap map;

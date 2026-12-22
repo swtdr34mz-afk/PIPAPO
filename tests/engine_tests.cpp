@@ -363,7 +363,7 @@ int main()
         }
         std::printf("Peak SysEx: done\n");
     }
-    /* a real Peak patch (Tom's "BrassPatch 3", the Peak's own dump: F0 00 20 29 01 10 00 7E ...): read, and it plays */
+    /* a real Peak patch ("BrassPatch 3", the Peak's own dump: F0 00 20 29 01 10 00 7E ...): read, and it plays */
     {
         static const uint8_t brass[] = {
             0xF0, 0x00, 0x20, 0x29, 0x01, 0x10, 0x00, 0x7E, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x42, 0x72, 0x61, 0x73,
@@ -654,6 +654,26 @@ int main()
             std::printf("  %s full on a 3 kHz sine: worst mirror tone %.0f dB\n", PARAM[p].id, db);
             CHECK(db < -55.0, "%s: a mirror tone at %.0f dB", PARAM[p].id, db);
         }
+    }
+    /* CC 74 moves the cutoff round where FREQUENCY stands, both ways, and back */
+    {
+        auto bright = [](float v) {
+            Engine e;
+            e.prepare(48000.0);
+            Patch q;
+            patchInit(q);
+            q.v[P_FREQ] = 128;
+            e.setPatch(q);
+            e.brightness(v);
+            e.noteOn(36, 1.0f);
+            std::vector<float> L(24064), R(24064);
+            for (size_t i = 0; i < L.size(); i += 256) e.render(&L[i], &R[i], 256);
+            double s = 0;
+            for (size_t i = 8001; i < L.size(); i++) s += std::fabs(L[i] - L[i - 1]);
+            return s;
+        };
+        const double lo = bright(-0.5f), mid = bright(0.0f), hi = bright(0.5f);
+        CHECK(lo < mid * 0.9 && hi > mid * 1.1, "CC 74: the cutoff should follow (%.1f, %.1f, %.1f)", lo, mid, hi);
     }
     /* MPE: a note's own bend and slide (on its channel) move that note only; another channel leaves it alone; with
        MPE off a bend on any channel moves every note, as before */

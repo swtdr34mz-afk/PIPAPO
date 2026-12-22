@@ -56,6 +56,7 @@ public:
     void polyPressure(int note, float v);
     void expression(float v);                    /* ExprPED1 */
     void breath(float v);                        /* BrthPED2 */
+    void brightness(float v) { brtV = clampf(v, -1.0f, 1.0f); }   /* CC 74: -1..1, the cutoff up to four octaves round the knob */
     void cv(float v);                            /* the CV input: -1..1 */
     void animate(int k, bool on);                /* the ANIMATE buttons (k 0, 1) */
     void animateHold(bool on);
@@ -134,8 +135,8 @@ private:
     uint32_t ageN = 0, seedN = 0x2545F491u;
 
     /* the controllers, and gliding (5 ms) */
-    float bendV = 0, mwV = 0, atV = 0, exV = 0, brV = 0, cvV = 0;
-    float ctl[6] = {};
+    float bendV = 0, mwV = 0, atV = 0, exV = 0, brV = 0, cvV = 0, brtV = 0;
+    float ctl[7] = {};
     bool mpe = false;
     int noteCh = 0;
     float chBend[17] = {}, chPress[17] = {}, chSlide[17] = {};

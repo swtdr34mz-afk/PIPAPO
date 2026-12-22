@@ -418,7 +418,9 @@ std::vector<Screen> screens(PeekPanel &panel)
                 if (pg.mod && i == 0) {
                     r.ids = {String(PARAM[pg.modBase + MOD_SA].id), String(PARAM[pg.modBase + MOD_SB].id)};
                     r.label = "";
-                } else if (e.param >= 0)
+                } else if (e.param == P_VCM)
+                    r.label = "";        /* (not on the MPC) */
+                else if (e.param >= 0)
                     r.ids.add(PARAM[e.param].id);
                 else if (e.label == "Voices")
                     r.ids.add("voices");
@@ -506,7 +508,7 @@ Page screenPage(PeekPanel &panel, std::vector<Screen> &scr)
        Peak's menu buttons); lit while one of its pages is shown */
     std::vector<Point<float>> mb = {{207, 160}};
     for (int i = 0; i < 8; i++)
-        mb.push_back({262.0f + 38.0f * (float)(i % 4), i < 4 ? 133.0f : 158.0f});
+        mb.push_back({255.3f + 38.0f * (float)(i % 4), i < 4 ? 133.0f : 158.0f});
     const int MS[9] = {PeekPanel::M_PATCH, PeekPanel::M_OSC, PeekPanel::M_ENV, PeekPanel::M_LFO, PeekPanel::M_ARP,
                        PeekPanel::M_MOD, PeekPanel::M_VOICE, PeekPanel::M_FX, PeekPanel::M_SETTINGS};
     for (int i = 0; i < 9; i++) {
@@ -589,7 +591,11 @@ Page screenPage(PeekPanel &panel, std::vector<Screen> &scr)
         }
     }
     /* drawn on the background: COMPARE and SAVE, the active voices' LEDs */
-    b.pg.extra.push_back([](Graphics &g) {
+    b.pg.extra.push_back([o](Graphics &g) {
+        g.setColour(Colour(0xff050608));     /* (the display's black frame, its lower edge catching the lamp) */
+        g.fillRoundedRectangle(o.expanded(6.0f), 6.0f);
+        g.setColour(Colours::white.withAlpha(0.14f));
+        g.drawLine(o.getX(), o.getBottom() + 5.5f, o.getRight(), o.getBottom() + 5.5f, 1.0f);
         Builder bb("", 0, 48, 114, 460, 303);
         for (auto p : std::vector<Point<float>>{{166.5f, 141}, {166.5f, 171}})
             drawButton(g, bb.box(p.x, p.y, 51, 23), BtnStyle::rubber, false, false, false);
@@ -716,7 +722,7 @@ int defaultOf(const String &id)
     int p = paramIndex(id);
     Patch init;
     patchInit(init);
-    return p >= 0 ? init.v[p] : id == "quality" ? 1 : id == "volume" ? 90 : 0;
+    return p >= 0 ? init.v[p] : id == "rvtype" ? 1 : id == "volume" ? 90 : 0;   /* (as the MPC plugin starts: ECO, REVERB TYPE 2) */
 }
 } // namespace
 

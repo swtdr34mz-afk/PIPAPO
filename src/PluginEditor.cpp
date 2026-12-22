@@ -2,6 +2,7 @@
  * Copyright (C) 2026 swtdr34mz (PEEK) */
 #include "PluginEditor.h"
 #include "SwtdGesture.h"
+#include "../common/SwtdGrip.h"
 #include "SwtdMidiLearn.h"
 #include "SwtdPresets.h"
 #include "PanelDialog.h"
@@ -90,7 +91,7 @@ public:
                 startV = ip->get();
             else
                 startV = (int)std::lround(p->getValue() * 1000.0f);
-            swtd::gestureBegin(p);
+            grip.take(p);
             if (onTouch)
                 onTouch(p);
         }
@@ -133,9 +134,7 @@ public:
             popup = false;
             return;
         }
-        if (!endless)
-            if (auto *p = target())
-                swtd::gestureEnd(p);
+        grip.letGo();                    /* (what was taken: the target may have changed under the hand) */
     }
     void mouseWheelMove(const juce::MouseEvent &, const juce::MouseWheelDetails &w) override
     {
@@ -178,6 +177,7 @@ private:
 public:
     std::function<int()> span;           /* (endless: how many steps the value now turned has, for the drag) */
 private:
+    swtd::Grip grip;
     bool endless = false, bipolar = false, big = false, popup = false;
     float shownPos = -1.0f, startY = 0.0f, acc = 0.0f, turned = 0.0f;
     int startV = 0;
@@ -216,7 +216,7 @@ public:
         if (popup)
             return;
         if (auto *p = target()) {
-            swtd::gestureBegin(p);
+            grip.take(p);
             startPos = p->getValue();
             startY = e.position.y;
             float top = FROOM, bot = (float)getHeight() - FROOM;
@@ -246,8 +246,21 @@ public:
             popup = false;
             return;
         }
-        if (auto *p = target())
+        grip.letGo();
+    }
+    void mouseDoubleClick(const juce::MouseEvent &e) override
+    {
+        if (e.mods.isPopupMenu())
+            return;
+        if (auto *p = target()) {
+            swtd::gestureBegin(p);
+            p->setValueNotifyingHost(p->getDefaultValue());
             swtd::gestureEnd(p);
+            startPos = p->getValue();
+            startY = e.position.y;
+            if (onTouch)
+                onTouch(p);
+        }
     }
     void mouseWheelMove(const juce::MouseEvent &, const juce::MouseWheelDetails &w) override
     {
@@ -263,6 +276,7 @@ public:
 private:
     Knob::Target target;
     std::function<void(juce::RangedAudioParameter *)> onTouch;
+    swtd::Grip grip;
     float shownPos = -1.0f, startPos = 0.0f, startY = 0.0f;
     bool popup = false;
 public:
@@ -757,8 +771,8 @@ std::vector<Panel::Page> Panel::pages(Menu m) const
         break;
     }
     case M_OSC:
-        page("OSC COMN 1", {pe(P_DIVERGE, "Diverge"), pe(P_DRIFT, "Drift"), pe(P_NOISE_LPF, "NoiseLPF"), pe(P_VCM, "VCM")});
-        page("OSC COMN 2", {pe(P_NOISE_HPF, "NoiseHPF"), pe(P_KEYSYNC, "KeySync")});
+        page("OSC COMN 1", {pe(P_DIVERGE, "Diverge"), pe(P_DRIFT, "Drift"), pe(P_NOISE_LPF, "NoiseLPF")});
+        page("OSC COMN 2", {pe(P_NOISE_HPF, "NoiseHPF"), pe(P_KEYSYNC, "KeySync"), pe(P_VCM, "VCM")});
         for (int k = 0; k < 3; k++) {
             int b = P_OSC1 + k * OSC_N;
             juce::String t = "OSCILLATOR " + juce::String(k + 1);
@@ -912,8 +926,10 @@ void Panel::valueStep(int d)
             swtd::gestureBegin(shownGlobal);
             if (auto *ip = dynamic_cast<juce::AudioParameterInt *>(shownGlobal))
                 shownGlobal->setValueNotifyingHost(shownGlobal->convertTo0to1((float)(ip->get() + d)));
-            else
-                shownGlobal->setValueNotifyingHost(juce::jlimit(0.0f, 1.0f, shownGlobal->getValue() + 0.01f * (float)d));
+            else {                       /* (a switch: from step to step) */
+                const float step = shownGlobal->isDiscrete() && shownGlobal->getNumSteps() > 1 ? 1.0f / (float)(shownGlobal->getNumSteps() - 1) : 0.01f;
+                shownGlobal->setValueNotifyingHost(juce::jlimit(0.0f, 1.0f, shownGlobal->getValue() + step * (float)d));
+            }
             swtd::gestureEnd(shownGlobal);
             shownAt = juce::Time::getMillisecondCounterHiRes();
         } else if (shown >= 0) {
@@ -1147,7 +1163,7 @@ void Panel::build()
         button(207, 160, BtnStyle::pale, [this] { openMenu(M_PATCH); }, [this] { return menu == M_PATCH && !showingTouch(); }, 56, 26);
         const Menu MS[8] = {M_OSC, M_ENV, M_LFO, M_ARP, M_MOD, M_VOICE, M_FX, M_SETTINGS};
         for (int i = 0; i < 8; i++) {
-            float px = 262.0f + 38.0f * (float)(i % 4), py = i < 4 ? 133.0f : 158.0f;
+            float px = 255.3f + 38.0f * (float)(i % 4), py = i < 4 ? 133.0f : 158.0f;
             Menu m = MS[i];
             button(px, py, BtnStyle::pale, [this, m] { openMenu(m); }, [this, m] { return menu == m && !showingTouch(); }, 56, 26);
         }
@@ -1163,13 +1179,13 @@ void Panel::build()
                 shownGlobal = nullptr;
             }, [] { return false; }, 50, 24);
         auto *o = add<Oled>(*this);
-        o->setBounds(R(226, 196, 372, 260).toNearestInt());
+        o->setBounds(R(239.3f, 196, 385.3f, 260).toNearestInt());
         oledView = o;
         auto *k = add<Knob>([this](int d) { valueStep(d); });
         k->span = [this] { return valueSpan(); };
         placeKnob(k, 427, 226);
-        button(285, 274, BtnStyle::pale, [this] { pageStep(-1); }, [] { return false; }, 56, 24);
-        button(320, 274, BtnStyle::pale, [this] { pageStep(1); }, [] { return false; }, 56, 24);
+        button(294.8f, 274, BtnStyle::pale, [this] { pageStep(-1); }, [] { return false; }, 56, 24);
+        button(329.8f, 274, BtnStyle::pale, [this] { pageStep(1); }, [] { return false; }, 56, 24);
         button(412, 274, BtnStyle::rubber, [this] { valueStep(-1); }, [] { return false; }, 50, 24);
         button(442, 274, BtnStyle::rubber, [this] { valueStep(1); }, [] { return false; }, 50, 24);
     }
@@ -1359,6 +1375,8 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
     drawWood(g, all.withLeft((float)W - cheek), 4);
     for (float x : {cheek, (float)W - cheek}) {
         bool left = x < 100.0f;
+        if (!zoomIcons)                  /* (the MPC skin cuts the panel into pages: no cheeks' shadow there) */
+            break;
         g.setGradientFill(ColourGradient(Colours::black.withAlpha(0.6f), x, 0.0f, Colours::transparentBlack, x + (left ? 12.0f : -12.0f), 0.0f, false));
         g.fillRect(left ? Rectangle<float>(x, 0.0f, 12.0f, (float)H) : Rectangle<float>(x - 12.0f, 0.0f, 12.0f, (float)H));
     }
@@ -1454,19 +1472,32 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
     small(R(160.5f, 278, 172.5f, 290), "+", Justification::centred, 14.0f);
     small(R(137.5f, 278, 160.5f, 290), "Patch", Justification::centred);
     small(R(69, 289, 89, 297), "Hold", Justification::centred, 9.0f);
-    /* MENU */
+    /* MENU; the row keys, each tied to its line of the display by a strip of the coat, as on the Peak */
+    if (zoomIcons) {
+        const float x0 = X(206) + 29.0f, x1 = X(239.3f) - 3.0f, xm = 0.5f * (x0 + x1), top = Y(196), line = (Y(260) - Y(196) - 12.0f) / 4.0f;
+        for (int i = 0; i < 3; i++) {
+            const float yk = Y(205.0f + 19.0f * (float)i), yl = top + 6.0f + line * ((float)i + 1.5f);
+            Path p;
+            p.startNewSubPath(x0, yk);
+            p.lineTo(xm, yk);
+            p.lineTo(xm, yl);
+            p.lineTo(x1, yl);
+            g.setColour(Colour(0xff4a4e52));
+            g.strokePath(p, PathStrokeType(3.0f, PathStrokeType::mitered, PathStrokeType::butt));
+        }
+    }
     underB(207, 160, "Patch");
     {
         const char *MN[8] = {"Osc", "Env", "LFO", "Arp/Clock", "Mod", "Voice", "FX", "Settings"};
         for (int i = 0; i < 8; i++)
-            underB(262.0f + 38.0f * (float)(i % 4), i < 4 ? 133.0f : 158.0f, MN[i]);
+            underB(255.3f + 38.0f * (float)(i % 4), i < 4 ? 133.0f : 158.0f, MN[i]);
         for (int i = 0; i < 4; i++) {
             small(Rectangle<float>(X(404.0f + 13.2f * (float)i + 3.3f) - 8.0f, Y(140) - 6.0f, 16.0f, 12.0f), String(i + 1), Justification::centred, 10.0f);
             small(Rectangle<float>(X(404.0f + 13.2f * (float)i + 3.3f) - 8.0f, Y(167) - 6.0f, 16.0f, 12.0f), String(i + 5), Justification::centred, 10.0f);
         }
         small(R(398, 171, 460, 181), "Active Voices", Justification::centred, 10.0f);
     }
-    small(R(270, 281, 335, 293), String::fromUTF8("\xe2\x97\x80  Page/Select  \xe2\x96\xb6"), Justification::centred);
+    small(R(279.8f, 281, 344.8f, 293), String::fromUTF8("\xe2\x97\x80  Page/Select  \xe2\x96\xb6"), Justification::centred);
     small(R(402, 281, 452, 293), "-   Value   +", Justification::centred);
     /* ARP */
     under(487, 165, "Gate");
@@ -1575,7 +1606,7 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
     underB(872, 528, "Type");
     under(930, 504, "Level");
     /* the bottom strip */
-    small(R(52, 547, 300, 571), "MIT ALLEM DRUM UND DRAN", Justification::centredLeft, 17.0f);
+    small(R(52, 549, 300, 573), "MIT ALLEM DRUM UND DRAN", Justification::centredLeft, 17.0f);
     /* the wear: gentle, round the knobs played most */
     {
         Graphics::ScopedSaveState ss(g);
@@ -1613,7 +1644,7 @@ void Panel::paint(juce::Graphics &g)
     bool sixteen = proc.apvts.getRawParameterValue("voices")->load() > 0.5f;
     g.setFont(font(Face::title, 18.0f));
     g.setColour(col::legend);
-    g.drawText(sixteen ? "SIXTEEN-VOICE POLYSYNTH" : "EIGHT-VOICE POLYSYNTH", R(700, 547, 955, 571),
+    g.drawText(sixteen ? "SIXTEEN-VOICE POLYSYNTH" : "EIGHT-VOICE POLYSYNTH", R(700, 549, 955, 573),
                juce::Justification::centredRight, false);
 }
 

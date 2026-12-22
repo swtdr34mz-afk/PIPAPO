@@ -921,7 +921,7 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
     float panPos = clampf(v.pan * (float)P[P_UNISPREAD] / 127.0f + ((float)P[P_PAN] + d[D_PAN]) / 64.0f, -1.0f, 1.0f);
     tgt[10] = panPos;
     tgt[11] = clampf(d[D_VCALEVEL], -1.0f, 1.0f);
-    const float cutTgtK = (float)P[P_FREQ] + vc[0].cutoff * (255.0f / 10.2f) + (mpe && v.ch >= 2 ? v.mslide * 120.0f : 0.0f), cutTgtM = d[D_FILTFREQ];
+    const float cutTgtK = (float)P[P_FREQ] + vc[0].cutoff * (255.0f / 10.2f) + (mpe && v.ch >= 2 ? v.mslide * 120.0f : 0.0f), cutTgtM = d[D_FILTFREQ] + ctl[6] * 100.0f;
     if (!v.smOk) {
         v.cutK = cutTgtK;
         v.cutM = cutTgtM;
@@ -1181,8 +1181,8 @@ void Engine::chunk()
     const float dt = (float)CH / sr;
     /* the wheels, pressure, pedals and CV glide (5 ms): no steps in the pitch, no crackle in a filter */
     {
-        const float in[6] = {bendV, mwV, atV, exV, brV, cvV}, kc = 1.0f - std::exp(-dt / 0.005f);
-        for (int i = 0; i < 6; i++)
+        const float in[7] = {bendV, mwV, atV, exV, brV, cvV, brtV}, kc = 1.0f - std::exp(-dt / 0.005f);
+        for (int i = 0; i < 7; i++)
             ctl[i] = flushDn(ctl[i] + (in[i] - ctl[i]) * kc);
     }
     /* ANIMATE: up and down at their own speeds */

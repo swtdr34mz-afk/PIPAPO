@@ -12,8 +12,7 @@ PIPAPO's own.
 
 ## Download
 
-[Actions](https://github.com/swtdr34mz-afk/PEEK/actions) → the newest green run → **Artifacts** at the bottom:
-`PIPAPO-Windows`, `PIPAPO-macOS` or `PIPAPO-MPC` (a GitHub sign-in is needed for artifacts).
+The [newest release](https://github.com/swtdr34mz-afk/PEEK/releases/latest) for Windows, Mac, Linux and MPC, or P0RT4L.
 
 ## Installieren (kurz auf Deutsch)
 
@@ -22,17 +21,8 @@ PIPAPO's own.
 2. Den Ordner `PIPAPO.vst3` nach `C:\Program Files\Common Files\VST3\` kopieren.
 3. Cubase starten (oder *Studio → VST-PlugIn-Manager → Aktualisieren*). PIPAPO steht unter den Instrumenten,
    Hersteller swtdr34mz.
-4. `PIPAPO.exe` ist die Standalone-App. Audio- und MIDI-Gerät stellt man unter *Options* ein.
 
-Windows SmartScreen kann beim ersten Start der App warnen (sie ist nicht signiert): *Weitere Informationen →
-Trotzdem ausführen*.
-
-**Mac (Ableton, Logic, ...):** Am besten die `.tar.gz` nehmen (Doppelklick entpackt sie). `PIPAPO.vst3` nach
-`~/Library/Audio/Plug-Ins/VST3/`, `PIPAPO.component` nach `~/Library/Audio/Plug-Ins/Components/`. Dann einmal im
-Terminal:
-```
-xattr -cr ~/Library/Audio/Plug-Ins/VST3/PIPAPO.vst3 ~/Library/Audio/Plug-Ins/Components/PIPAPO.component
-```
+**Mac (Ableton, Logic, ...):** Den Installer (`.pkg`) aus dem Release starten, er legt alles an seinen Platz.
 Die Plugins laufen auf Apple Silicon und Intel-Macs (eine Datei für beide).
 
 **MPC:** siehe [mpc/plugin/README.md](mpc/plugin/README.md).
@@ -62,7 +52,7 @@ Die Plugins laufen auf Apple Silicon und Intel-Macs (eine Datei für beide).
 - **ARP**: up, down, up-down 1 and 2, played, random, chord, chord 2; 33 rhythms, 1 to 6 octaves, swing, gate,
   chance, key latch, key sync.
 - **HOST SYNC**: the clock, synced LFOs and the delay follow the DAW's tempo and position.
-- 32 factory patches; SAVE keeps your own (Documents/PIPAPO/Patches; the old Documents/PEEK folder comes along once).
+- An Init Patch and three SIGNATURE sounds to learn from; SAVE keeps your own (Documents/PIPAPO/Patches; the old Documents/PEEK folder comes along once).
 - **QUALITY** (Settings menu): HIGH runs the voices at 4x the sample rate, ECO at 2x (less CPU).
 
 ## The panel
@@ -76,7 +66,7 @@ SHAPE AMOUNT edits the source its SOURCE button shows, ENV DEPTH the envelope it
 envelope sliders the envelope SELECT shows.
 
 MIDI: CC 1 mod wheel, CC 11 expression (pedal 1), CC 2 and 4 pedal 2, CC 3 the CV input (64 the middle), CC 64
-sustain, CC 80 / 81 ANIMATE 1 / 2, channel and poly pressure.
+sustain, CC 74 the cutoff round where the knob is, CC 80 / 81 ANIMATE 1 / 2, channel and poly pressure.
 
 ## Phone remote
 

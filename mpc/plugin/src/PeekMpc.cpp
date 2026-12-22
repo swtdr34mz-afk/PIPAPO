@@ -380,6 +380,7 @@ private:
             case 3: engine.cv(mpc::clamp(((float)raw - 64.0f) / 63.0f, -1.0f, 1.0f)); break;
             case 11: engine.expression(v); break;
             case 64: engine.sustain(raw >= 64); break;
+            case 74: engine.brightness(((float)raw - 64.0f) / 63.0f); break;
             case 80: engine.animate(0, raw >= 64); break;
             case 81: engine.animate(1, raw >= 64); break;
             case 120: engine.panic(); break;

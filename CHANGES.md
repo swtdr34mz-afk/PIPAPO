@@ -13,7 +13,10 @@ Discord post follow.
 - Filter Post Drive and Distortion now get louder and dirtier all the way up. Before, they went quieter again past a quarter turn
 - Much less aliasing on Filter Post Drive and Distortion: high notes stay clean of mirror tones even at full drive
 - A safety limiter at the output: big chords and wild FM no longer clip your track
-- The MPC version gets the same sound and look
+- The MPC version gets the same sound and look (and its keys act on the right values)
+- INITIALISE loads the Init Patch again, not the bass
+- CC 74 moves the cutoff around where the knob stands, and MPE switches itself on as soon as two notes play on their own channels
+- VCM is on the display now (Osc menu, page 2); a double-click resets the envelope sliders too
 
 ## 2.1
 - The MPC version is back in the download: its files were missing from 1.9 to 2.0 <!-- no-announce -->

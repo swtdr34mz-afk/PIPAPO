@@ -127,6 +127,7 @@ jobs:
       - name: catalog zips (per CPU) and the SDK zip
         run: |
           v=$(python3 -c "import json; print(json.load(open('mpc/plugin/plugin.json'))['version'])")
+          case "$v" in *.*.*) ;; *) v="$v.0" ;; esac
           python3 openmpc/tools/sdk_release.py "mpc/build/PIPAPO/build/swtdr34mz - VST - PIPAPO" --version "$v" \
             --id peek --repo swtdr34mz-afk/PEEK --license MPL-2.0 -o dist
           cp PIPAPO-MPC.zip "dist/PIPAPO-$v-mpc-sdk.zip"

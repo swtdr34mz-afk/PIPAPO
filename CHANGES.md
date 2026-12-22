@@ -7,7 +7,9 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
-[minor] The panel is back in its original arrangement and dark look - with cyan LEDs and walnut end cheeks. Your projects and patches load as before.
+
+## 2.2
+ The panel is back in its original arrangement and dark look - with cyan LEDs and walnut end cheeks. Your projects and patches load as before.
 - New knobs, keys, LEDs and sliders: real 3D models under one studio lamp instead of drawings, on a finer matt coat. The knobs' ribs turn with them, no two wear the same
 - The filter bites: high resonance no longer ducks when the oscillators are loud, and it growls when you push it. Self-oscillation stays in tune
 - Filter Post Drive and Distortion now get louder and dirtier all the way up. Before, they went quieter again past a quarter turn

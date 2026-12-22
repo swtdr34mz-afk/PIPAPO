@@ -131,3 +131,6 @@ if(PEEK_SNAPSHOT)
         JucePlugin_Build_Standalone=0 JUCE_ALSA=0 JUCE_JACK=0 JUCE_USE_XRANDR=0 JUCE_USE_XINERAMA=0)
     target_link_libraries(PeekShot PRIVATE PeekData juce::juce_audio_utils juce::juce_recommended_config_flags)
 endif()
+
+# the plugin standard, measured (common/tools): -DSWTD_STANDARD=ON
+include(${CMAKE_CURRENT_SOURCE_DIR}/common/tools/standard.cmake)

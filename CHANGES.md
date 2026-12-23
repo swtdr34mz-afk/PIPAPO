@@ -7,6 +7,7 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- Windows: the open window needs less CPU while knobs move, by automation or MIDI. It looks the same as before. <!-- no-announce -->
 
 ## 2.2
  The panel is back in its original arrangement and dark look - with cyan LEDs and walnut end cheeks. Your projects and patches load as before.

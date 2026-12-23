@@ -15,6 +15,7 @@
 #include "PluginProcessor.h"
 #include "SwtdWelcome.h"
 #include "ui/Look.h"
+#include "../common/SwtdPicture.h"
 
 class PeekPanel : public juce::Component, private juce::Timer
 {

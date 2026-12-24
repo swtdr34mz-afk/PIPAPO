@@ -360,7 +360,7 @@ void PeekProcessor::handleMidi(const juce::MidiMessage &m)
     else if (m.isController()) {
         int cc = m.getControllerNumber(), raw = m.getControllerValue();
         float v = (float)raw / 127.0f;
-        if (cc == 74 && mpeOn.load() && ch >= 2) { engine.mpeSlide(ch, v); return; }   /* (MPE slide: that note's) */
+        if (cc == 74 && mpeOn.load() && ch >= 2) { engine.mpeSlide(ch, mpeSlide.map(v)); return; }   /* (MPE slide: that note's) */
         switch (cc) {
         case 1: engine.modWheel(v); break;
         case 2: engine.breath(v); break;
@@ -507,6 +507,7 @@ void PeekProcessor::getStateInformation(juce::MemoryBlock &destData)
     state.setProperty("uiScale", (double)uiScale.load(), nullptr);
     state.setProperty("uiScaleSet", uiScaleSet.load(), nullptr);
     state.setProperty("mpe", mpeOn.load(), nullptr);
+    mpeSlide.save(state);
     {
         juce::SpinLock::ScopedLockType lock(nameLock);
         state.setProperty("patchName", juce::String(live.name), nullptr);
@@ -538,6 +539,7 @@ void PeekProcessor::setStateInformation(const void *data, int sizeInBytes)
     uiScale = (float)(double)state.getProperty("uiScale", 0.9);
     uiScaleSet = (bool)state.getProperty("uiScaleSet", false);
     mpeOn = (bool)state.getProperty("mpe", false);
+    mpeSlide.load(state);
     {
         juce::SpinLock::ScopedLockType lock(nameLock);
         std::snprintf(live.name, NAME_LEN, "%s", state.getProperty("patchName", "Patch").toString().substring(0, NAME_LEN - 1).toRawUTF8());

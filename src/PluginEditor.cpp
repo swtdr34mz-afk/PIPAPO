@@ -9,6 +9,7 @@
 #include "PatchFolderIO.h"
 #include "WindowSize.h"
 #include "ui/PixelFont.h"
+#include "../common/SwtdPicture.h"
 
 using namespace pkui;
 using namespace pk;
@@ -1620,7 +1621,7 @@ void Panel::paint(juce::Graphics &g)
     float sc = g.getInternalContext().getPhysicalPixelScaleFactor();
     if (background.isNull() || (sc != backgroundScale && zoomR.isEmpty())) {
         backgroundScale = sc;
-        background = juce::Image(juce::Image::RGB, juce::jmax(1, (int)std::ceil(W * sc)), juce::jmax(1, (int)std::ceil(H * sc)), true);
+        background = swtd::picture(juce::Image::RGB, juce::jmax(1, (int)std::ceil(W * sc)), juce::jmax(1, (int)std::ceil(H * sc)), true);
         juce::Graphics bg(background);
         bg.addTransform(juce::AffineTransform::scale(sc));
         paintBackground(bg, sc);
@@ -1632,7 +1633,7 @@ void Panel::paint(juce::Graphics &g)
         if (zoomCache.isNull() || std::fabs(sc - zoomScale) > 0.02f) {
             zoomScale = sc;
             const float zsc = juce::jmin(sc, 10.0f);
-            zoomCache = juce::Image(juce::Image::RGB, juce::jmax(1, (int)std::ceil(zoomR.getWidth() * zsc)),
+            zoomCache = swtd::picture(juce::Image::RGB, juce::jmax(1, (int)std::ceil(zoomR.getWidth() * zsc)),
                                     juce::jmax(1, (int)std::ceil(zoomR.getHeight() * zsc)), true);
             juce::Graphics zg(zoomCache);
             zg.addTransform(juce::AffineTransform::translation(-zoomR.getX(), -zoomR.getY()).scaled(zsc));

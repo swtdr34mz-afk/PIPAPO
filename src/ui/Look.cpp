@@ -3,6 +3,7 @@
 #include "Look.h"
 #include "BinaryData.h"
 #include <map>
+#include "../../common/SwtdPicture.h"
 
 namespace pkui
 {
@@ -25,7 +26,7 @@ static Store &get()
         store->t[1] = juce::Typeface::createSystemTypefaceFor(BinaryData::FiraSansBold_ttf, BinaryData::FiraSansBold_ttfSize);
         store->t[2] = juce::Typeface::createSystemTypefaceFor(BinaryData::FiraSansExtraBold_ttf, BinaryData::FiraSansExtraBold_ttfSize);
         store->t[3] = juce::Typeface::createSystemTypefaceFor(BinaryData::AnonymousProBold_ttf, BinaryData::AnonymousProBold_ttfSize);
-        store->tag = juce::ImageFileFormat::loadFrom(BinaryData::swtdr34mztag_png, BinaryData::swtdr34mztag_pngSize);
+        store->tag = swtd::soft(juce::ImageFileFormat::loadFrom(BinaryData::swtdr34mztag_png, BinaryData::swtdr34mztag_pngSize));
     }
     return *store;
 }
@@ -84,9 +85,9 @@ static const juce::Image &part(const juce::String &name, float pixels)
     if (v.empty()) {
         int n = 0;
         const char *d = BinaryData::getNamedResource((name + (name.startsWith("cheek") ? "_jpg" : "_png")).toRawUTF8(), n);
-        Image im = d != nullptr ? ImageFileFormat::loadFrom(d, (size_t)n) : Image();
+        Image im = d != nullptr ? swtd::soft(ImageFileFormat::loadFrom(d, (size_t)n)) : Image();
         if (im.isNull())
-            im = Image(Image::ARGB, 2, 2, true);
+            im = swtd::picture(Image::ARGB, 2, 2, true);
         im = SoftwareImageType().convert(im.convertedToFormat(Image::ARGB));
         v.push_back(im);
         while (v.back().getWidth() > 24) {

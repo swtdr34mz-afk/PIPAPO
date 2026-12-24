@@ -34,8 +34,7 @@ public:
     Engine();
     void prepare(double sampleRate);
     void setPatch(const Patch &p);
-    const Patch &patch() const { return pt; }
-    void setParam(int p, int v);
+    void setParam(int p, float v);
     void setVoices(int n);                       /* 8 or 16 */
     void setQuality(int q) { quality = q ? 1 : 0; }   /* 1 HIGH: the voices at 4x; 0 ECO: at 2x */
     int voiceCount() const { return nVoices; }
@@ -123,7 +122,7 @@ private:
         float srcNoise = 0.0f;
     };
 
-    Patch pt;
+    struct Live { float v[NPARAM]; } pt;   /* the patch as it sounds: a knob on its way (swtd::Glide) is between two steps */
     Fx fx;
     FxSet fxs;
     Voice V[MAXV];
@@ -186,7 +185,7 @@ private:
     float srcValue(const Voice *v, int s) const;
     float lfoHz(int k, float extra) const;
     void envGate(Env &e, int base, const Voice &v, bool legato);
-    int unisonN() const { return UNISON_VOICES[pt.v[P_UNISON]]; }
+    int unisonN() const { return UNISON_VOICES[(int)pt.v[P_UNISON]]; }
     bool mono() const { return pt.v[P_MODE] <= VM_MONO2; }
     unsigned char keyCount[128] = {};   /* how often a key is down: a DAW may start a note again before ending it */
     unsigned keyAgain[128] = {};   /* when it came again (the old note-off follows at once, in a DAW) */

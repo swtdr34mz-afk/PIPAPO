@@ -6,6 +6,7 @@
  * and position for the clock. The panel's buttons that act on the engine (ANIMATE, HOLD, AUDITION, ...) come through
  * a small queue. */
 #pragma once
+#include "../common/SwtdGlide.h"
 #include <memory>
 #include <juce_audio_utils/juce_audio_utils.h>
 #include <atomic>
@@ -109,6 +110,7 @@ private:
     pk::Engine engine;
     juce::RangedAudioParameter *params[pk::NPARAM] = {};
     int16_t sent[pk::NPARAM] = {};
+    swtd::Glide glide;                       /* knobs on their way: no steps, no clicks */
     int sentVoices = -1;
     int program = 0;
     float lastGain = -1.0f;

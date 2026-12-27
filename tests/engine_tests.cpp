@@ -751,6 +751,49 @@ int main()
         CHECK(nr.size() == 9 && nr[0] == 0xB1 && nr[2] == 3 && nr[5] == 2 && nr[7] == 6 && nr[8] == 99, "peak link: NRPN bytes");
     }
 
+    {   /* VOICE LIMIT: turned down while they sound, the voices above it go; then never more than that, and never silence */
+        Engine e;
+        e.prepare(48000);
+        e.setVoices(16);
+        std::vector<float> l(512), r(512);
+        auto go = [&](float sec) {
+            double e2 = 0;
+            const int n = (int)(sec * 48000.0f / 512.0f);
+            for (int i = 0; i < n; i++) {
+                e.render(l.data(), r.data(), 512);
+                for (float x : l) e2 += std::isfinite(x) ? (double)x * x : 1e9;
+            }
+            return (float)std::sqrt(e2 / std::max(1, n * 512));
+        };
+        for (int k = 0; k < MAXV; k++) e.noteOn(36 + k * 2, 0.8f);
+        go(0.3f);
+        const int all = e.voicesSounding();
+        (e.setVoiceLimit(3), e.setVoices(16));
+        go(4.0f);
+        const int few = e.voicesSounding();
+        std::printf("  voice limit: %d voices, 3 with the limit at 3: %d\n", all, few);
+        CHECK(all > 3 && few >= 1 && few <= 3, "voice limit 3 while MAXV keys sound");
+        for (int k = 0; k < MAXV; k++) e.noteOff(36 + k * 2);
+        for (int cap = 1; cap <= 5; cap++) {
+            (e.setVoiceLimit(cap), e.setVoices(16));
+            for (int k = 0; k < 9; k++) {
+                e.noteOn(40 + k * 3, 0.8f);
+                go(0.05f);
+                if (k & 1) e.noteOff(40 + k * 3);
+            }
+            go(1.0f);
+            const int most = e.voicesSounding();
+            const float lvl = go(0.2f);
+            CHECK(most <= std::max(cap, 1), "voice limit: more voices than it allows");
+            CHECK(lvl > 0.0005f && lvl < 2.0f, "voice limit: no sound");
+            for (int k = 0; k < 9; k++) e.noteOff(40 + k * 3);
+        }
+        go(3.0f);
+        (e.setVoiceLimit(MAXV), e.setVoices(16));
+        for (int k = 0; k < MAXV; k++) e.noteOn(36 + k * 2, 0.8f);
+        go(0.3f);
+        CHECK(e.voicesSounding() == all, "voice limit off again: all the voices are back");
+    }
     std::printf(fails ? "%d FAILED\n" : "all passed\n", fails);
     return fails ? 1 : 0;
 }

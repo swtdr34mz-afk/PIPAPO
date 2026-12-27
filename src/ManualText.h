@@ -77,6 +77,7 @@ static const swtd::ManLine kManual[] = {
     { 'P', "A sound's life after you press a key: Attack (how fast it starts), Decay (how fast it falls), Sustain (the level while you hold the key), Release (how long it fades after you let go).", "" },
     { 'H', "Extras", "" },
     { 'R', "Section zoom", "Switch it on in the ? menu, then click a section name: it fills the window. ESC goes back." },
+    { 'R', "VOICE LIMIT", "Slow computer? Never more voices than this at once, so less CPU. Settings, page 2 (VOICES). Kept with your project, not with the sound." },
     { 'R', "Any size", "Drag the window's corner. The size is remembered." },
     { 'R', "PHONE", "Switch it on, scan the QR code (same Wi-Fi): your phone becomes a remote. Nothing to install. EDIT on the phone builds your own page." },
     { 'H', "Mouse tricks", "" },

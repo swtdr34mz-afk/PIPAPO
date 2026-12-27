@@ -883,6 +883,7 @@ std::vector<Panel::Page> Panel::pages(Menu m) const
         panic.set = [self](int) { self->proc.command(PeekProcessor::C_PANIC); };
         panic.text = [](int) { return juce::String("turn"); };
         page("SYSTEM", {gl("voices", "Voices"), gl("quality", "Quality"), gl("host_sync", "Host Sync")});
+        page("VOICES", {gl("voices", "Voices"), gl("voice_limit", "VoiceLimit")});
         page("SYNTH", {gl("transpose", "Transpose"), win, panic});
         break;
     }

@@ -113,7 +113,6 @@ private:
     juce::RangedAudioParameter *params[pk::NPARAM] = {};
     int16_t sent[pk::NPARAM] = {};
     swtd::Glide glide;                       /* knobs on their way: no steps, no clicks */
-    int sentVoices = -1;
     int program = 0;
     float lastGain = -1.0f;
     swtdout::AnalogOut guard;           /* the way out: never past -3 dBFS, no shrill highs, no broken numbers */

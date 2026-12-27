@@ -100,4 +100,5 @@ static const swtd::TipText kTips[] = {
     { "16", u8"Voice count." },
     { "BOTTOM HOST SYNC", u8"Follow the DAW." },
     { "HOST SYNC", u8"Follow the DAW." },
+    { "VOICE LIMIT", u8"Never more voices than this at once: less CPU. Kept with your project, not with the sound." },
 };

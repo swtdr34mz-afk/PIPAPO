@@ -53,6 +53,10 @@ juce::AudioProcessorValueTreeState::ParameterLayout PeekProcessor::createLayout(
         juce::AudioParameterFloatAttributes().withStringFromValueFunction([](float v, int) {
             return v <= 0.0001f ? juce::String("-inf") : juce::String(20.0f * std::log10(v * v * 2.0f), 1) + " dB";
         })));
+    /* VOICE LIMIT (not part of a sound: kept with the project; at the end of the list, so older projects and automation stay) */
+    layout.add(std::make_unique<juce::AudioParameterInt>(juce::ParameterID{ "voice_limit", 1 }, "Voice Limit", 1, MAXV, MAXV,
+                                                         juce::AudioParameterIntAttributes().withStringFromValueFunction(
+                                                             [](int v, int) { return v >= MAXV ? juce::String("Off") : juce::String(v); })));
     return layout;
 }
 
@@ -315,7 +319,6 @@ void PeekProcessor::prepareToPlay(double sampleRate, int)
     guard.prepare((float)sampleRate);
     glide.prepare(sampleRate, params);
     pendingSet.store(true);
-    sentVoices = -1;
     lastGain = -1.0f;
     std::fill(std::begin(mpeHeld), std::end(mpeHeld), 0);   /* (a lost note-off must not switch MPE on later) */
 }
@@ -403,10 +406,8 @@ void PeekProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBuf
     }
     glide.settle([&](int i, float v) { engine.setParam(i, v); });
     int voices = apvts.getRawParameterValue("voices")->load() > 0.5f ? 16 : 8;
-    if (voices != sentVoices) {
-        engine.setVoices(voices);
-        sentVoices = voices;
-    }
+    engine.setVoiceLimit((int)std::lround(apvts.getRawParameterValue("voice_limit")->load()));
+    engine.setVoices(voices);                    /* (nothing happens while both stay) */
     transpose = (int)std::lround(apvts.getRawParameterValue("transpose")->load());
     engine.setQuality(apvts.getRawParameterValue("quality")->load() > 0.5f ? 1 : 0);
 
@@ -492,7 +493,6 @@ void PeekProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBuf
     if (guard.tookNaN()) {               /* (an engine gone wrong starts afresh, silently) */
         engine.prepare(getSampleRate());
         pendingSet.store(true);
-        sentVoices = -1;
     }
     for (int c = 2; c < buffer.getNumChannels(); c++)
         buffer.clear(c, 0, n);

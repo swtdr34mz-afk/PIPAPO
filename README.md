@@ -31,7 +31,7 @@ Die Plugins laufen auf Apple Silicon und Intel-Macs (eine Datei für beide).
 
 ## What it has
 
-- **8 or 16 voices** (VOICES, in the panel's bottom strip); POLY, POLY2, MONO, MONOLG, MONO2; UNISON of 1, 2, 3, 4
+- **8 or 16 voices** (VOICES, in the panel's bottom strip), **VOICE LIMIT** (Settings, page 2: never more than 1 .. 15 at once, less CPU); POLY, POLY2, MONO, MONOLG, MONO2; UNISON of 1, 2, 3, 4
   or 8 voices with its detune and stereo spread (four spread modes), PAN POSITION, glide and PRE-GLIDE.
 - Per voice: **three oscillators**: sine, triangle, sawtooth, square/pulse and **60 wavetables** of five waves each
   (MORE); SHAPE by hand, by Mod Env 1 and by LFO 1 (wavefolding, the pulse's width, the table's position);

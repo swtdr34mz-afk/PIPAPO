@@ -35,7 +35,8 @@ public:
     void prepare(double sampleRate);
     void setPatch(const Patch &p);
     void setParam(int p, float v);
-    void setVoices(int n);                       /* 8 or 16 */
+    void setVoices(int n);                       /* 8 or 16 (less with a limit) */
+    void setVoiceLimit(int n) { vLimit = n < 1 ? 1 : n > MAXV ? MAXV : n; }   /* never more voices than this at once (MAXV: no limit); before setVoices */
     void setQuality(int q) { quality = q ? 1 : 0; }   /* 1 HIGH: the voices at 4x; 0 ECO: at 2x */
     int voiceCount() const { return nVoices; }
 
@@ -128,7 +129,7 @@ private:
     Voice V[MAXV];
     swtd_vcm_card_t vcm[MAXV * 3] = {};   /* VCM: a card per voice and oscillator */
     int vcmAt = -1;                         /* (the amount they were made for) */
-    int nVoices = 16, quality = 1;
+    int nVoices = 16, vLimit = MAXV, quality = 1;
     float sr = 44100.0f;
     const float *tab = nullptr;
     uint32_t ageN = 0, seedN = 0x2545F491u;

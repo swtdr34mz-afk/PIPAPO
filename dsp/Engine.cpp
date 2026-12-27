@@ -116,12 +116,16 @@ void Engine::setParam(int p, float v)
 
 void Engine::setVoices(int n)
 {
-    n = n > 8 ? 16 : 8;
+    n = std::min(n > 8 ? 16 : 8, vLimit);
     if (n == nVoices)
         return;
     nVoices = n;
-    for (int i = n; i < MAXV; i++)
-        V[i].active = V[i].gate = false;
+    for (int i = n; i < MAXV; i++)               /* (the voices above it: out on a short curve) */
+        if (V[i].active) {
+            V[i].pend = V[i].gate = V[i].sus = false;
+            if (V[i].fade >= 1.0f)
+                V[i].fade = 0.999f;
+        }
 }
 
 /* ------------------------------------------------------------------- notes --- */
